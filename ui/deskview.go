@@ -610,6 +610,9 @@ func (v *DeskView) rebuildPatientBar() {
 			v.patientHist = nil
 			v.histCount.Set("0")
 			v.autoEmail.Set(false)
+			if v.steps.Patient != nil {
+				v.steps.Patient.Reset()
+			}
 			v.rebuildPatientBar()
 			v.rebuildHistoryView()
 			v.renderVoucher()
@@ -1394,6 +1397,11 @@ func (v *DeskView) save() {
 	createOne(v.caller, in, out, func(err error) {
 		v.busy.Set(false)
 		if err != nil {
+			if errMatches(err, ab.ErrSlotTaken) {
+				v.notifyText(msgtype.Warning, textTimeJustTaken)
+				v.reloadAgenda()
+				return
+			}
 			v.notifyErr(err)
 			return
 		}

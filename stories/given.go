@@ -47,7 +47,6 @@ var (
 	textTimeJustTaken  = lang.Translate("That time was just taken").String()
 	textDeskSaved      = lang.Translate("Reservation saved").String()
 	textDeskHistory    = lang.Translate("History").String()
-	textDeskAgenda     = lang.Translate("Agenda").String()
 	textDeskClear      = lang.Translate("Clear filters").String()
 )
 
