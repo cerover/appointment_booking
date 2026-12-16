@@ -49,8 +49,6 @@ var StatusTransitionsUpdateTheList = apptest.Story[Given]{
 
 		// Dos reservas hoy en estado PENDING (sin confirmar en el paso 6).
 		BookSlot(admin, "Medicina general", "Consulta médica", "Dra. Ana Rojas", today, "09:00", "11222333-9", "Camila Soto", g.PickExistingPatientInStep, false)
-		// Navega a otra pantalla y vuelve para iniciar una segunda reserva limpia.
-		admin.OpenScreen(bookingui.ReservationsID)
 		BookSlot(admin, "Medicina general", "Consulta médica", "Dra. Ana Rojas", today, "09:30", "22222222-2", "Pedro Lagos", g.PickExistingPatientInStep, false)
 
 		// En «Reservas»: ambas aparecen pendientes; confirmar -> confirmada -> no asistió; cancelar -> cancelada.

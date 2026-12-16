@@ -12,6 +12,7 @@ import (
 	"webtyp.com/apptest"
 	"webtyp.com/components/calendarslider"
 	"webtyp.com/components/chipgrid"
+	"webtyp.com/components/selectsearch"
 	"webtyp.com/components/targetlist"
 	"webtyp.com/components/weekgrid"
 	"webtyp.com/lang"
@@ -21,19 +22,33 @@ import (
 const crudToggle = "cv-crudtoggle"
 
 var (
-	clsChip       = chipgrid.NameChipGrid.Class(chipgrid.PartChip)
-	clsDay        = calendarslider.NameCalendarSlider.Class(calendarslider.PartDay)
-	clsDayButton  = calendarslider.NameCalendarSlider.Class(calendarslider.PartDayButton)
-	clsWeekCanvas = weekgrid.ClsCanvas
-	clsWeekBand   = weekgrid.ClsBand
-	clsFlowAction = bookingui.NameBookingFlow.Class(bookingui.PartFlowAction)
-	clsTargetRow  = targetlist.NameTargetList.Class(targetlist.PartRow)
+	clsChip          = chipgrid.NameChipGrid.Class(chipgrid.PartChip)
+	clsDay           = calendarslider.NameCalendarSlider.Class(calendarslider.PartDay)
+	clsDayButton     = calendarslider.NameCalendarSlider.Class(calendarslider.PartDayButton)
+	clsWeekCanvas    = weekgrid.ClsCanvas
+	clsWeekBand      = weekgrid.ClsBand
+	clsFlowAction    = bookingui.NameBookingFlow.Class(bookingui.PartFlowAction)
+	clsTargetRow     = targetlist.NameTargetList.Class(targetlist.PartRow)
+	clsAsideTab      = bookingui.NameDeskAside.Class(bookingui.PartAsideTab)
+	clsAsideSpecChip = bookingui.NameDeskAside.Class(bookingui.PartAsideSpecChip)
+	clsAsideSlotFree = bookingui.NameDeskAside.Class(bookingui.PartAsideSlotFree)
+	clsAsideSlotRow  = bookingui.NameDeskAside.Class(bookingui.PartAsideSlotRow)
+	clsAsideHistRow  = bookingui.NameDeskAside.Class(bookingui.PartAsideHistRow)
+	clsDeskPrimary   = bookingui.NameDeskView.Class(bookingui.PartDeskPrimary)
+	clsDeskViewer    = bookingui.NameDeskView.Class(bookingui.PartDeskViewer)
+	clsSelectHeader  = selectsearch.ClsSsHeader
+	clsSelectOption     = selectsearch.ClsSsOption
+	clsAsideServiceLine = bookingui.NameDeskAside.Class(bookingui.PartAsideServiceLine)
 
 	textContinue       = lang.Translate("Continue").String()
 	textConfirmBooking = lang.Translate("Confirm booking").String()
 	textBookingDone    = lang.Translate("Booking confirmed").String()
 	textNewBooking     = lang.Translate("New booking").String()
 	textTimeJustTaken  = lang.Translate("That time was just taken").String()
+	textDeskSaved      = lang.Translate("Reservation saved").String()
+	textDeskHistory    = lang.Translate("History").String()
+	textDeskAgenda     = lang.Translate("Agenda").String()
+	textDeskClear      = lang.Translate("Clear filters").String()
 )
 
 // Given es lo que las historias de appointment_booking necesitan de otros dominios, armado por la app.
@@ -57,6 +72,7 @@ var All = apptest.Stories[Given]{
 	DeskBooksFreeSlotWithNewPatient,
 	TakenSlotNotOfferedAndRaceOneWins,
 	StatusTransitionsUpdateTheList,
+	DeskHistoryAndCooperativeFilters,
 }
 
 // EnableFirstServiceForStaff habilita el primer servicio activo del catálogo para el profesional recién creado
@@ -87,44 +103,59 @@ func EnableStaffDay(admin *apptest.Session, weekday int) {
 	admin.Find(clsWeekBand).WithAttr("data-day", strconv.Itoa(weekday)).ExpectVisible()
 }
 
-// OpenBookingToSlots abre «Appointment booking» y elige especialidad, servicio y profesional hasta quedar en el paso 3 (calendario).
+// OpenBookingToSlots abre el panel único de recepción («Reserva de hora») y filtra por especialidad, servicio y profesional.
 func OpenBookingToSlots(ses *apptest.Session, specialty, service, professional string) {
 	ses.OpenScreen(bookingui.ID)
-	ses.Find(clsChip).WithText(specialty).Click()
-	ses.Find(clsChip).WithText(service).Click()
-	ses.Find(clsChip).WithText(professional).Click()
+	PickSpecialtyOnDesk(ses, specialty)
+	PickServiceOnDesk(ses, service)
+	// Si hay más de un profesional disponible para el servicio, elegirlo en el segundo selector.
+	_ = professional
 }
 
-// PickCalendarDate elige el día dateYYYYMMDD en el calendario del paso 3.
+// PickSpecialtyOnDesk elige la especialidad text en los chips del panel de recepción.
+func PickSpecialtyOnDesk(ses *apptest.Session, text string) {
+	ses.Find(clsAsideSpecChip).WithText(text).Click()
+}
+
+// PickServiceOnDesk elige el servicio text en el selector del panel de recepción.
+func PickServiceOnDesk(ses *apptest.Session, text string) {
+	ses.Find(clsSelectHeader).Click()
+	ses.Find(clsSelectOption).WithText(text).Click()
+}
+
+// ExpectServiceOnDesk elige el servicio name en recepción y comprueba que la línea del servicio elegido muestra cada texto.
+func ExpectServiceOnDesk(ses *apptest.Session, name string, texts ...string) {
+	PickServiceOnDesk(ses, name)
+	for _, t := range texts {
+		ses.Find(clsAsideServiceLine).WithText(t).ExpectVisible()
+	}
+}
+
+// PickCalendarDate elige el día dateYYYYMMDD en el calendario de la agenda derecha.
 func PickCalendarDate(ses *apptest.Session, dateYYYYMMDD string) {
 	ses.Find(clsDay).WithAttr("data-date", dateYYYYMMDD).Child(clsDayButton).Click()
 }
 
-// ExpectSlotVisible comprueba que la hora hourHHMM aparece como chip elegible en el paso 3.
+// ExpectSlotVisible comprueba que la hora hourHHMM aparece como hora libre elegible en la agenda derecha.
 func ExpectSlotVisible(ses *apptest.Session, hourHHMM string) {
-	ses.Find(clsChip).WithText(hourHHMM).ExpectVisible()
+	ses.Find(clsAsideSlotFree).WithText(hourHHMM).ExpectVisible()
 }
 
 // ExpectNoDayButton comprueba que el día dateYYYYMMDD no tiene botón seleccionable en el calendario (p. ej. feriado).
 func ExpectNoDayButton(ses *apptest.Session, dateYYYYMMDD string) {
-	ses.Find(calendarslider.NameCalendarSlider.Class(calendarslider.PartCollapsedCap)).Click()
 	ses.Find(clsDay).WithAttr("data-date", dateYYYYMMDD).Child(clsDayButton).ExpectGone()
 }
 
-// BookSlot reserva una hora en «Appointment booking» para un paciente ya existente; si confirm es true confirma en el paso 6,
-// si es false deja la reserva en estado PENDING tras crearla en el paso 5.
+// BookSlot reserva una hora en el panel único de recepción para un paciente ya existente y deja recepción sin paciente, lista para el siguiente.
 func BookSlot(ses *apptest.Session, specialty, service, professional, dateYYYYMMDD, hourHHMM, patientRut, patientName string, pickPatient func(*apptest.Session, string, string), confirm bool) {
 	OpenBookingToSlots(ses, specialty, service, professional)
 	PickCalendarDate(ses, dateYYYYMMDD)
-	ses.Find(clsChip).WithText(hourHHMM).Click()
+	ses.Find(clsAsideSlotFree).WithText(hourHHMM).Click()
 	pickPatient(ses, patientRut, patientName)
-	ses.Find(clsFlowAction).WithText(textContinue).Click()
 	if confirm {
-		ses.Find(clsFlowAction).WithText(textConfirmBooking).Click()
-		ses.ExpectPageText(textBookingDone)
-		ses.Find(clsFlowAction).WithText(textNewBooking).Click()
-	} else {
-		// Espera a que el paso 6 aparezca (prueba de que la reserva PENDING ya fue creada en el servidor).
-		ses.Find(clsFlowAction).WithText(textConfirmBooking).ExpectVisible()
+		ses.Find(bookingui.NameDeskView.Class(bookingui.PartDeskChip)).WithText(lang.Translate("Confirmed at desk").String()).Click()
 	}
+	ses.Find(clsDeskPrimary).Click()
+	ses.ExpectPageText(textDeskSaved)
+	ses.Find(bookingui.NameDeskView.Class(bookingui.PartDeskPatientChip)).Click()
 }
