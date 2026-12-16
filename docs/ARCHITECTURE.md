@@ -58,6 +58,7 @@ Una acción con permiso propio es un **registro creado** en su tabla (`reservati
 Las transiciones se aplican en código ([fsm.go](../fsm.go)), sin tabla `reservation_status`. Ver [diagrama FSM](diagrams/fsm.md).
 
 - `RESCHEDULED` es un estado terminal distinto de `CANCELLED`: conserva la traza de auditoría.
+- Recepción puede crear la reserva ya confirmada (`CONFIRMED`); la reserva en línea siempre entra pendiente (`PENDING`).
 - `EXPIRED` lo escribe la orden `reservation_expiry` (un programador externo la crea); el módulo no lanza goroutines.
 - `CONFLICTED` **no** es terminal: un recálculo entra a él desde `PENDING`/`CONFIRMED` cuando la agenda ya no cubre la cita y sale
   restaurando lo que guardó `StatusBeforeConflict`. Por qué un día está cerrado no es asunto del módulo (neutralidad heredada de `time.DayLimits`).
@@ -71,6 +72,13 @@ Los horarios libres se derivan en tiempo de consulta de la intersección de:
 - Reservas no terminales existentes (bloquean intervalos ocupados incluyendo tiempo de amortiguación o buffer).
 
 Prioridad de excepciones: `HOLIDAY` > `SPECIAL_HOURS` > `BLOCKED`.
+
+## 5b. Panel de recepción: el servicio elegido
+
+En el panel de recepción (`ui/deskview.go`) el servicio se elige en un selector cuyas opciones se cortan a 30 caracteres
+(`selectsearch`). Por eso, apenas se elige, el servicio aparece **entero** en una línea propia bajo los selectores:
+`nombre · duración · precio` (`offerLine`, parte `service-line` del aside). Las historias lo comprueban con
+`stories.ExpectServiceOnDesk` (H-CATALOG-01).
 
 ## 6. Documentos Relacionados
 

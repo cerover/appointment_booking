@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"strings"
 	"testing"
 
 	ab "github.com/veltylabs/appointment_booking"
@@ -142,5 +143,48 @@ func TestExpiry_RecordsCount(t *testing.T) {
 		if got := e.reservation(id).Status; got != ab.StatusExpired {
 			t.Fatalf("%s status = %s", id, got)
 		}
+	}
+}
+
+func TestReservation_CreateHonorsDeskStatus(t *testing.T) {
+	e := newEnv(t)
+	e.schedule(0)
+
+	// 1. Confirmed at desk -> CONFIRMED.
+	var confirmed ab.Reservation
+	e.must(e.create(&ab.Reservation{
+		Id: "r-conf", ClientId: "c1", EmployeeServiceConfigId: "cfg1",
+		ReservationTime: int64(e.at(540)), Status: ab.StatusConfirmed,
+	}, &confirmed))
+	if confirmed.Status != ab.StatusConfirmed || e.reservation("r-conf").Status != ab.StatusConfirmed {
+		t.Fatalf("confirmed status = %q / %q, want %q", confirmed.Status, e.reservation("r-conf").Status, ab.StatusConfirmed)
+	}
+
+	// 2. Unreachable from PENDING via userEventTo (COMPLETED) -> ErrInvalidTransition.
+	err := e.create(&ab.Reservation{
+		Id: "r-bad", ClientId: "c1", EmployeeServiceConfigId: "cfg1",
+		ReservationTime: int64(e.at(570)), Status: ab.StatusCompleted,
+	}, &ab.Reservation{})
+	if err == nil || !strings.Contains(err.Error(), ab.ErrInvalidTransition.Error()) {
+		t.Fatalf("COMPLETED on create err = %v, want ErrInvalidTransition", err)
+	}
+
+	// 3. Empty or PENDING -> PENDING.
+	var emptyStatus ab.Reservation
+	e.must(e.create(&ab.Reservation{
+		Id: "r-empty", ClientId: "c1", EmployeeServiceConfigId: "cfg1",
+		ReservationTime: int64(e.at(600)),
+	}, &emptyStatus))
+	if emptyStatus.Status != ab.StatusPending {
+		t.Fatalf("empty status = %q, want %q", emptyStatus.Status, ab.StatusPending)
+	}
+
+	// 4. Online reservation always stays PENDING.
+	online, err := e.online("ol-1", 630)
+	if err != nil {
+		t.Fatalf("online: %v", err)
+	}
+	if got := e.reservation(online.ReservationId).Status; got != ab.StatusPending {
+		t.Fatalf("online reservation status = %q, want %q", got, ab.StatusPending)
 	}
 }
