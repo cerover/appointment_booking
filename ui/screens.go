@@ -3,6 +3,7 @@ package ui
 import (
 	ab "github.com/veltylabs/appointment_booking"
 	"webtyp.com/crud"
+	"webtyp.com/document"
 	"webtyp.com/events"
 	"webtyp.com/lang"
 	"webtyp.com/model"
@@ -59,7 +60,7 @@ func Screens(d view.BrowserDeps, steps Steps) []view.Screen {
 		Help:        descSchedule,
 	}
 
-	svcView := NewServiceConfigView(caller)
+	svcView := NewServiceConfigView(caller, d.Can)
 	servicesScreen := view.Screen{
 		ID:            PersonalServicesID,
 		Label:         labelServices,
@@ -78,13 +79,16 @@ func Screens(d view.BrowserDeps, steps Steps) []view.Screen {
 		Children: []view.Screen{scheduleScreen, servicesScreen},
 	}
 
+	voucherRenderer := d.Documents.Require(document.PrintOnly, document.Roll80mm)
+	deskView := NewDeskView(caller, zone, ids, steps, d.Notices, voucherRenderer)
 	bookingScreen := view.Screen{
-		ID:          ID,
-		Label:       lang.Text(NavLabel),
-		Icon:        ID,
-		Permission:  model.ResourceOf(&ab.ReservationModel),
-		PrimaryCard: NewBookingView(caller, zone, ids, steps),
-		Help:        descBooking,
+		ID:            ID,
+		Label:         lang.Text(NavLabel),
+		Icon:          ID,
+		Permission:    model.ResourceOf(&ab.ReservationModel),
+		PrimaryCard:   deskView,
+		SecondaryCard: deskView.SecondaryCard(),
+		Help:          descBooking,
 	}
 
 	reservationsScreen := view.Screen{

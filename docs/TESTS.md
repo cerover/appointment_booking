@@ -37,8 +37,13 @@ funciones internas. El doble de la cola de llamadas externas es [queue_double_te
 | [TestSlotsAcrossDST](../tests/timezone_test.go) | Las horas se mantienen a través del cambio de horario de verano |
 | [TestNightBookingInItsDay](../tests/timezone_test.go) | Una reserva de noche cae en su día local |
 | [TestSeed_LoadPopulatesServicesAndReservations](../tests/seed_test.go) | La semilla crea servicios y reservas |
-| [TestDemo_Valid](../tests/demo_test.go) | `seed.Demo()` es válida y muestra pantallas |
+| [TestDemo_EveryCaseOpens](../tests/demo_test.go) | Cada caso de la demo (`seed.Demo`) abre en el navegador y muestra sus pantallas |
 | [TestMigrate_CreatesEveryTableInOrder](../migrate/migrate_test.go) | Las nueve tablas, en orden de dependencia |
 | [TestMigrate_NoCompilerIsAnError](../migrate/migrate_test.go) | Sin compilador de SQL, `Migrate` devuelve un error y no termina en silencio. |
 | [TestActiveByStaff_StatusesWithoutCancelled](../tests/agenda_watch_test.go) | La agenda activa por profesional excluye reservas canceladas. |
 | [TestWatchStaffAgenda_ReportsCreateAndStatusChange](../tests/agenda_watch_test.go) | El observador de agenda notifica creaciones y cambios de estado. |
+| [TestDeskCSSValidates](../tests/desk_test.go) | Las hojas `widgetstyle` del panel único de recepción (`DeskView` y `DeskAside`) validan sin errores. |
+| [TestPatientReservationHistoryAndDeskOrigin](../tests/desk_test.go) | El historial del paciente devuelve sus reservas más recientes primero sin datos clínicos y `DeskReservation` expone origen (`ONLINE`/`COUNTER`), especialidad y servicio. |
+| [H-BOOKING-04](../stories/h_booking_04_desk_history_and_filters.go) | Recepción filtra en el panel único v3, escribe nota interna (fuera del comprobante) y vuelve a reservar desde el historial del paciente («Reservar de nuevo →»). |
+| [TestSync_ReservationsAreTodaysOfTheProfessional](../tests/sync_test.go) | baja la agenda de hoy del profesional y sus pacientes son los de esas reservas |
+| [TestDeskView_ActivateRendersVoucher](../tests/desk_test.go) | `DeskView.Activate` renderiza el comprobante en el `mediaviewer` embebido (`<iframe>`). |
