@@ -3,33 +3,33 @@ module github.com/veltylabs/appointment_booking
 go 1.27.4
 
 require (
-	webtyp.com/components v0.8.99
+	webtyp.com/components v0.8.100
 	webtyp.com/crud v0.0.54
 	webtyp.com/crypto v0.0.34
 	webtyp.com/css v0.4.44
 	webtyp.com/dbsync v0.3.121
 	webtyp.com/ddl v0.0.67
-	webtyp.com/document v0.0.6
-	webtyp.com/dom v0.13.42
+	webtyp.com/document v0.0.7
+	webtyp.com/dom v0.13.45
 	webtyp.com/events v0.1.23
 	webtyp.com/fmt v1.0.5
 	webtyp.com/form v0.4.98
 	webtyp.com/html v0.0.36
 	webtyp.com/input v0.2.20
 	webtyp.com/lang v0.1.25
-	webtyp.com/layout v0.3.190
-	webtyp.com/model v0.2.36
+	webtyp.com/layout v0.3.191
+	webtyp.com/model v0.2.37
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/orm v0.12.76
-	webtyp.com/printhtml v0.0.6
+	webtyp.com/printhtml v0.0.8
 	webtyp.com/router v0.5.28
 	webtyp.com/storage v0.2.15
 	webtyp.com/svg v0.3.46
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.7
-	webtyp.com/view v0.6.132
+	webtyp.com/view v0.6.133
 	webtyp.com/widget v0.6.61
-	webtyp.com/widgetstyle v0.0.10
+	webtyp.com/widgetstyle v0.0.11
 )
 
 require (
@@ -40,7 +40,6 @@ require (
 	webtyp.com/calendar v0.1.1 // indirect
 	webtyp.com/changelog v0.2.73 // indirect
 	webtyp.com/color v0.1.20 // indirect
-	webtyp.com/context v0.0.23 // indirect
 	webtyp.com/country v0.0.6 // indirect
 	webtyp.com/definitioncheck v0.0.18 // indirect
 	webtyp.com/erd v0.0.85 // indirect
@@ -60,23 +59,7 @@ require (
 	webtyp.com/media v0.0.53 // indirect
 	webtyp.com/outbox v0.1.77 // indirect
 	webtyp.com/preferences v0.0.32 // indirect
-	webtyp.com/print v0.0.4 // indirect
+	webtyp.com/print v0.0.6 // indirect
 	webtyp.com/rpc v0.2.62 // indirect
 	webtyp.com/securityevent v0.0.12 // indirect
 )
-
-replace webtyp.com/document => ../../../webtyp/document
-
-replace webtyp.com/printhtml => ../../../webtyp/printhtml
-
-replace webtyp.com/components => ../../../webtyp/components
-
-replace webtyp.com/dom => ../../../webtyp/dom
-
-replace webtyp.com/print => ../../../webtyp/print
-
-replace webtyp.com/widgetstyle => ../../../webtyp/widgetstyle
-
-replace webtyp.com/view => ../../../webtyp/view
-
-replace webtyp.com/layout => ../../../webtyp/layout
