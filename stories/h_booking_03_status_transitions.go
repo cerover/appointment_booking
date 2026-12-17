@@ -42,7 +42,7 @@ var StatusTransitionsUpdateTheList = apptest.Story[Given]{
 		g.AddSpecialty(admin, "md", "Medicina general")
 		g.AddService(admin, "MD001", "Consulta médica", "25000")
 		g.AddProfessional(admin, "12345678-5", "Dra. Ana Rojas", "Medicina general")
-		EnableFirstServiceForStaff(admin, "30")
+		EnableServiceForStaff(admin, "Consulta médica", "30")
 		EnableStaffDay(admin, todayWD)
 		g.AddPatient(admin, "11222333-9", "Camila Soto")
 		g.AddPatient(admin, "22222222-2", "Pedro Lagos")

@@ -74,16 +74,16 @@ var All = apptest.Stories[Given]{
 	DeskHistoryAndCooperativeFilters,
 }
 
-// EnableFirstServiceForStaff habilita el primer servicio activo del catálogo para el profesional recién creado
+// EnableServiceForStaff habilita el servicio service para el profesional recién creado
 // (índice 1 en el selector; 0 es la administradora inicial) en «Servicios».
-func EnableFirstServiceForStaff(admin *apptest.Session, durationMin string) {
+func EnableServiceForStaff(admin *apptest.Session, service, durationMin string) {
 	admin.OpenScreen(bookingui.PersonalServicesID)
 	admin.ChooseOption("service-config-staff", 1)
 	admin.FindButton(crudToggle).Click()
 	admin.FindButton(crudToggle).ExpectState(widget.Open)
 	admin.Check(appointmentbooking.EmployeeServiceConfig_.IsActive)
 	admin.FillField(appointmentbooking.EmployeeServiceConfig_.DurationMin, durationMin)
-	admin.ChooseOption(appointmentbooking.EmployeeServiceConfig_.ServiceId, 1)
+	admin.ChooseOptionWithText(appointmentbooking.EmployeeServiceConfig_.ServiceId, service)
 	admin.Find(clsTargetRow).ExpectAtLeast(1)
 	admin.FindButton(crudToggle).Click()
 }

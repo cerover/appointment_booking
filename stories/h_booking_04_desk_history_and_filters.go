@@ -25,7 +25,7 @@ var DeskHistoryAndCooperativeFilters = apptest.Story[Given]{
 		g.AddService(admin, "MD001", "Consulta médica", "25000")
 		g.AddProfessional(admin, "12345678-5", "Dra. Ana Rojas", "Medicina general")
 		g.AddPatient(admin, "11222333-9", "Camila Soto")
-		EnableFirstServiceForStaff(admin, "30")
+		EnableServiceForStaff(admin, "Consulta médica", "30")
 		EnableStaffDay(admin, int(time.Monday))
 
 		// 1. Reservar 09:00 con nota interna y verificar que la nota interna nunca entra al comprobante (D9).
