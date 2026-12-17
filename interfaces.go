@@ -92,3 +92,9 @@ type SchedulingService interface {
 	RecomputeConflicts(tenantId string, from, to time.Unix) (int, error)
 }
 
+
+// UserStaff es la parte de staff_manager que las reglas de sincronía usan: el profesional de una cuenta.
+// Ejemplo: staffID, _, _, ok, err := s.StaffByUser("t1", "u1")
+type UserStaff interface {
+	StaffByUser(tenantID, userID string) (staffID, name, specialty string, found bool, err error)
+}

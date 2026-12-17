@@ -14,6 +14,18 @@ type PatientStep interface {
 	Reset()
 }
 
+// PatientStepSync es una capacidad opcional de PatientStep: permite sincronizar el paciente seleccionado
+// (p. ej. al hacer clic en una reserva existente) manteniendo montado el buscador para cambiar en 1 clic.
+type PatientStepSync interface {
+	Select(id string)
+}
+
+// PatientStepCreatable es una capacidad opcional de PatientStep: conecta el flujo de alta rápida
+// cuando el usuario busca un paciente inexistente y pulsa Enter o «+ Añadir».
+type PatientStepCreatable interface {
+	SetOnCreate(fn func(term string))
+}
+
 // PaymentStep es el paso «cobro» de la reserva de mesón con pago requerido. Este módulo no conoce pagos; la app lo
 // implementa con la pantalla de payment_manager y lo pasa en Steps.
 type PaymentStep interface {
@@ -22,10 +34,14 @@ type PaymentStep interface {
 	Render(reservationID string, paid func(paymentID string)) *Element
 }
 
-// Steps son los pasos de otros módulos que necesita la reserva de mesón. Patient es obligatorio; Payment puede faltar en
-// una app sin cobros.
+// Steps son las integraciones de otros módulos y capacidades de la estación que necesita la reserva de mesón.
+// Patient es obligatorio (o OpenForm); Payment, CashierEnabled, PrinterEnabled y EmailEnabled son opcionales.
 type Steps struct {
-	Patient  PatientStep
-	Payment  PaymentStep
-	OpenForm func(module string, onSaved func(view.RecordResult), onCancel func()) Component
+	Patient        PatientStep
+	Payment        PaymentStep
+	OpenForm       func(module string, onSaved func(view.RecordResult), onCancel func()) Component
+	CashierEnabled bool // habilita el check «Caja» para notificar cobro sin papelito
+	PrinterEnabled bool // habilita el check «Imprimir» automático al guardar
+	EmailEnabled   bool // habilita el check «Correo» cuando el paciente tiene email
+	Use12HourClock bool // false = formato 24h (09:00, 15:00 — defecto); true = 12h (09:00 AM, 03:00 PM)
 }

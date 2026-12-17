@@ -21,3 +21,4 @@ coverage.html
 .vscode
 go.work
 /web/public/
+web/server/server

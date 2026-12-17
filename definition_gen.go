@@ -4,7 +4,6 @@ package appointmentbooking
 
 import (
 	"webtyp.com/model"
-	"webtyp.com/orm"
 	"webtyp.com/crud"
 	"webtyp.com/fmt"
 	"webtyp.com/storage"
@@ -97,23 +96,6 @@ var EmployeeServiceConfig_ = struct {
 	IsActive: "is_active",
 }
 
-func ReadOneEmployeeServiceConfig(qb *orm.QB, model *EmployeeServiceConfig) (*EmployeeServiceConfig, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllEmployeeServiceConfig(qb *orm.QB) (EmployeeServiceConfigList, error) {
-	var results EmployeeServiceConfigList
-	err := qb.ReadAll(
-		func() model.Model { return &EmployeeServiceConfig{} },
-		func(m model.Model) { results = append(results, m.(*EmployeeServiceConfig)) },
-	)
-	return results, err
-}
-
 type WorkCalendarConfig struct {
 	Id string
 	TenantId string
@@ -174,23 +156,6 @@ var WorkCalendarConfig_ = struct {
 	StaffId: "staff_id",
 	IsActive: "is_active",
 	MaxOverbookPerDay: "max_overbook_per_day",
-}
-
-func ReadOneWorkCalendarConfig(qb *orm.QB, model *WorkCalendarConfig) (*WorkCalendarConfig, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllWorkCalendarConfig(qb *orm.QB) (WorkCalendarConfigList, error) {
-	var results WorkCalendarConfigList
-	err := qb.ReadAll(
-		func() model.Model { return &WorkCalendarConfig{} },
-		func(m model.Model) { results = append(results, m.(*WorkCalendarConfig)) },
-	)
-	return results, err
 }
 
 type WorkCalendarBlock struct {
@@ -270,23 +235,6 @@ var WorkCalendarBlock_ = struct {
 	IsActive: "is_active",
 }
 
-func ReadOneWorkCalendarBlock(qb *orm.QB, model *WorkCalendarBlock) (*WorkCalendarBlock, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllWorkCalendarBlock(qb *orm.QB) (WorkCalendarBlockList, error) {
-	var results WorkCalendarBlockList
-	err := qb.ReadAll(
-		func() model.Model { return &WorkCalendarBlock{} },
-		func(m model.Model) { results = append(results, m.(*WorkCalendarBlock)) },
-	)
-	return results, err
-}
-
 type WorkCalendarException struct {
 	Id string
 	TenantId string
@@ -362,23 +310,6 @@ var WorkCalendarException_ = struct {
 	StartTime: "start_time",
 	EndTime: "end_time",
 	Notes: "notes",
-}
-
-func ReadOneWorkCalendarException(qb *orm.QB, model *WorkCalendarException) (*WorkCalendarException, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllWorkCalendarException(qb *orm.QB) (WorkCalendarExceptionList, error) {
-	var results WorkCalendarExceptionList
-	err := qb.ReadAll(
-		func() model.Model { return &WorkCalendarException{} },
-		func(m model.Model) { results = append(results, m.(*WorkCalendarException)) },
-	)
-	return results, err
 }
 
 type Reservation struct {
@@ -532,23 +463,6 @@ var Reservation_ = struct {
 	Revision: "revision",
 }
 
-func ReadOneReservation(qb *orm.QB, model *Reservation) (*Reservation, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllReservation(qb *orm.QB) (ReservationList, error) {
-	var results ReservationList
-	err := qb.ReadAll(
-		func() model.Model { return &Reservation{} },
-		func(m model.Model) { results = append(results, m.(*Reservation)) },
-	)
-	return results, err
-}
-
 func (m *Reservation) SchemaExt() []model.FieldExt {
 	return []model.FieldExt{
 		{Field: ReservationModel.Fields[4], Ref: "employee_service_config", RefColumn: "id", OnDelete: ""},
@@ -636,23 +550,6 @@ var ReservationForm_ = struct {
 	Overbooked: "overbooked",
 }
 
-func ReadOneReservationForm(qb *orm.QB, model *ReservationForm) (*ReservationForm, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllReservationForm(qb *orm.QB) (ReservationFormList, error) {
-	var results ReservationFormList
-	err := qb.ReadAll(
-		func() model.Model { return &ReservationForm{} },
-		func(m model.Model) { results = append(results, m.(*ReservationForm)) },
-	)
-	return results, err
-}
-
 type ReservationOverbooking struct {
 	Id string
 	TenantId string
@@ -733,23 +630,6 @@ var ReservationOverbooking_ = struct {
 	ReservationId: "reservation_id",
 	ActorId: "actor_id",
 	CreatedAt: "created_at",
-}
-
-func ReadOneReservationOverbooking(qb *orm.QB, model *ReservationOverbooking) (*ReservationOverbooking, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllReservationOverbooking(qb *orm.QB) (ReservationOverbookingList, error) {
-	var results ReservationOverbookingList
-	err := qb.ReadAll(
-		func() model.Model { return &ReservationOverbooking{} },
-		func(m model.Model) { results = append(results, m.(*ReservationOverbooking)) },
-	)
-	return results, err
 }
 
 func (m *ReservationOverbooking) SchemaExt() []model.FieldExt {
@@ -900,23 +780,6 @@ var OnlineReservation_ = struct {
 	CreatedAt: "created_at",
 }
 
-func ReadOneOnlineReservation(qb *orm.QB, model *OnlineReservation) (*OnlineReservation, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllOnlineReservation(qb *orm.QB) (OnlineReservationList, error) {
-	var results OnlineReservationList
-	err := qb.ReadAll(
-		func() model.Model { return &OnlineReservation{} },
-		func(m model.Model) { results = append(results, m.(*OnlineReservation)) },
-	)
-	return results, err
-}
-
 func (m *OnlineReservation) SchemaExt() []model.FieldExt {
 	return []model.FieldExt{
 		{Field: OnlineReservationModel.Fields[2], Ref: "employee_service_config", RefColumn: "id", OnDelete: ""},
@@ -1036,23 +899,6 @@ var ReservationExpiry_ = struct {
 	CreatedAt: "created_at",
 }
 
-func ReadOneReservationExpiry(qb *orm.QB, model *ReservationExpiry) (*ReservationExpiry, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllReservationExpiry(qb *orm.QB) (ReservationExpiryList, error) {
-	var results ReservationExpiryList
-	err := qb.ReadAll(
-		func() model.Model { return &ReservationExpiry{} },
-		func(m model.Model) { results = append(results, m.(*ReservationExpiry)) },
-	)
-	return results, err
-}
-
 type ConflictRecompute struct {
 	Id string
 	TenantId string
@@ -1123,23 +969,6 @@ var ConflictRecompute_ = struct {
 	Recomputed: "recomputed",
 	ActorId: "actor_id",
 	CreatedAt: "created_at",
-}
-
-func ReadOneConflictRecompute(qb *orm.QB, model *ConflictRecompute) (*ConflictRecompute, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllConflictRecompute(qb *orm.QB) (ConflictRecomputeList, error) {
-	var results ConflictRecomputeList
-	err := qb.ReadAll(
-		func() model.Model { return &ConflictRecompute{} },
-		func(m model.Model) { results = append(results, m.(*ConflictRecompute)) },
-	)
-	return results, err
 }
 
 type TimeSlot struct {
@@ -1454,12 +1283,24 @@ func (*StaffOptionList) Allow() model.Action { return StaffOptionModel.Allow }
 type DeskReservation struct {
 	Id string
 	Date string
+	ClientId string
 	StaffId string
+	ServiceId string
+	Specialty string
 	Status string
+	Origin string
+	Overbooked bool
+	Paid bool
+	CreatorUserId string
 	ReservationTime int64
 	TimeLabel string
+	DurationMin int64
+	Price float64
+	Currency string
 	PatientName string
 	PatientDocument string
+	PatientPhone string
+	PatientEmail string
 	StaffName string
 	ServiceName string
 	Notes string
@@ -1471,19 +1312,31 @@ func (m *DeskReservation) Wire() bool { return true }
 
 func (m *DeskReservation) Schema() []model.Field { return DeskReservationModel.Fields }
 
-func (m *DeskReservation) Pointers() []any { return []any{&m.Id, &m.Date, &m.StaffId, &m.Status, &m.ReservationTime, &m.TimeLabel, &m.PatientName, &m.PatientDocument, &m.StaffName, &m.ServiceName, &m.Notes} }
+func (m *DeskReservation) Pointers() []any { return []any{&m.Id, &m.Date, &m.ClientId, &m.StaffId, &m.ServiceId, &m.Specialty, &m.Status, &m.Origin, &m.Overbooked, &m.Paid, &m.CreatorUserId, &m.ReservationTime, &m.TimeLabel, &m.DurationMin, &m.Price, &m.Currency, &m.PatientName, &m.PatientDocument, &m.PatientPhone, &m.PatientEmail, &m.StaffName, &m.ServiceName, &m.Notes} }
 
 func (m *DeskReservation) IsNil() bool { return m == nil }
 
 func (m *DeskReservation) EncodeFields(w model.FieldWriter) {
 	if m.Id != "" { w.String("id", m.Id) }
 	if m.Date != "" { w.String("date", m.Date) }
+	if m.ClientId != "" { w.String("client_id", m.ClientId) }
 	if m.StaffId != "" { w.String("staff_id", m.StaffId) }
+	if m.ServiceId != "" { w.String("service_id", m.ServiceId) }
+	if m.Specialty != "" { w.String("specialty", m.Specialty) }
 	if m.Status != "" { w.String("status", m.Status) }
+	if m.Origin != "" { w.String("origin", m.Origin) }
+	if m.Overbooked { w.Bool("overbooked", m.Overbooked) }
+	if m.Paid { w.Bool("paid", m.Paid) }
+	if m.CreatorUserId != "" { w.String("creator_user_id", m.CreatorUserId) }
 	if m.ReservationTime != 0 { w.Int("reservation_time", m.ReservationTime) }
 	if m.TimeLabel != "" { w.String("time_label", m.TimeLabel) }
+	if m.DurationMin != 0 { w.Int("duration_min", m.DurationMin) }
+	if m.Price != 0 { w.Float("price", m.Price) }
+	if m.Currency != "" { w.String("currency", m.Currency) }
 	if m.PatientName != "" { w.String("patient_name", m.PatientName) }
 	if m.PatientDocument != "" { w.String("patient_document", m.PatientDocument) }
+	if m.PatientPhone != "" { w.String("patient_phone", m.PatientPhone) }
+	if m.PatientEmail != "" { w.String("patient_email", m.PatientEmail) }
 	if m.StaffName != "" { w.String("staff_name", m.StaffName) }
 	if m.ServiceName != "" { w.String("service_name", m.ServiceName) }
 	if m.Notes != "" { w.String("notes", m.Notes) }
@@ -1492,12 +1345,24 @@ func (m *DeskReservation) EncodeFields(w model.FieldWriter) {
 func (m *DeskReservation) DecodeFields(r model.FieldReader) {
 	if v, ok := r.String("id"); ok { m.Id = v }
 	if v, ok := r.String("date"); ok { m.Date = v }
+	if v, ok := r.String("client_id"); ok { m.ClientId = v }
 	if v, ok := r.String("staff_id"); ok { m.StaffId = v }
+	if v, ok := r.String("service_id"); ok { m.ServiceId = v }
+	if v, ok := r.String("specialty"); ok { m.Specialty = v }
 	if v, ok := r.String("status"); ok { m.Status = v }
+	if v, ok := r.String("origin"); ok { m.Origin = v }
+	if v, ok := r.Bool("overbooked"); ok { m.Overbooked = v }
+	if v, ok := r.Bool("paid"); ok { m.Paid = v }
+	if v, ok := r.String("creator_user_id"); ok { m.CreatorUserId = v }
 	if v, ok := r.Int("reservation_time"); ok { m.ReservationTime = v }
 	if v, ok := r.String("time_label"); ok { m.TimeLabel = v }
+	if v, ok := r.Int("duration_min"); ok { m.DurationMin = v }
+	if v, ok := r.Float("price"); ok { m.Price = v }
+	if v, ok := r.String("currency"); ok { m.Currency = v }
 	if v, ok := r.String("patient_name"); ok { m.PatientName = v }
 	if v, ok := r.String("patient_document"); ok { m.PatientDocument = v }
+	if v, ok := r.String("patient_phone"); ok { m.PatientPhone = v }
+	if v, ok := r.String("patient_email"); ok { m.PatientEmail = v }
 	if v, ok := r.String("staff_name"); ok { m.StaffName = v }
 	if v, ok := r.String("service_name"); ok { m.ServiceName = v }
 	if v, ok := r.String("notes"); ok { m.Notes = v }
@@ -1513,6 +1378,101 @@ func (s *DeskReservationList) EncodeFields(_ model.FieldWriter) {}
 func (s *DeskReservationList) DecodeFields(_ model.FieldReader) {}
 
 func (m *DeskReservation) Validate(action byte) error {
+	return model.ValidateFields(action, m)
+}
+
+type PatientReservation struct {
+	Id string
+	ClientId string
+	PatientName string
+	PatientDocument string
+	PatientPhone string
+	PatientEmail string
+	ReservationTime int64
+	DateLabel string
+	TimeLabel string
+	ServiceId string
+	ServiceName string
+	Specialty string
+	DurationMin int64
+	StaffId string
+	StaffName string
+	Status string
+	Origin string
+	Overbooked bool
+	Paid bool
+	CreatorUserId string
+	Notes string
+}
+
+func (m *PatientReservation) ModelName() string { return "patient_reservation" }
+
+func (m *PatientReservation) Wire() bool { return true }
+
+func (m *PatientReservation) Schema() []model.Field { return PatientReservationModel.Fields }
+
+func (m *PatientReservation) Pointers() []any { return []any{&m.Id, &m.ClientId, &m.PatientName, &m.PatientDocument, &m.PatientPhone, &m.PatientEmail, &m.ReservationTime, &m.DateLabel, &m.TimeLabel, &m.ServiceId, &m.ServiceName, &m.Specialty, &m.DurationMin, &m.StaffId, &m.StaffName, &m.Status, &m.Origin, &m.Overbooked, &m.Paid, &m.CreatorUserId, &m.Notes} }
+
+func (m *PatientReservation) IsNil() bool { return m == nil }
+
+func (m *PatientReservation) EncodeFields(w model.FieldWriter) {
+	if m.Id != "" { w.String("id", m.Id) }
+	if m.ClientId != "" { w.String("client_id", m.ClientId) }
+	if m.PatientName != "" { w.String("patient_name", m.PatientName) }
+	if m.PatientDocument != "" { w.String("patient_document", m.PatientDocument) }
+	if m.PatientPhone != "" { w.String("patient_phone", m.PatientPhone) }
+	if m.PatientEmail != "" { w.String("patient_email", m.PatientEmail) }
+	if m.ReservationTime != 0 { w.Int("reservation_time", m.ReservationTime) }
+	if m.DateLabel != "" { w.String("date_label", m.DateLabel) }
+	if m.TimeLabel != "" { w.String("time_label", m.TimeLabel) }
+	if m.ServiceId != "" { w.String("service_id", m.ServiceId) }
+	if m.ServiceName != "" { w.String("service_name", m.ServiceName) }
+	if m.Specialty != "" { w.String("specialty", m.Specialty) }
+	if m.DurationMin != 0 { w.Int("duration_min", m.DurationMin) }
+	if m.StaffId != "" { w.String("staff_id", m.StaffId) }
+	if m.StaffName != "" { w.String("staff_name", m.StaffName) }
+	if m.Status != "" { w.String("status", m.Status) }
+	if m.Origin != "" { w.String("origin", m.Origin) }
+	if m.Overbooked { w.Bool("overbooked", m.Overbooked) }
+	if m.Paid { w.Bool("paid", m.Paid) }
+	if m.CreatorUserId != "" { w.String("creator_user_id", m.CreatorUserId) }
+	if m.Notes != "" { w.String("notes", m.Notes) }
+}
+
+func (m *PatientReservation) DecodeFields(r model.FieldReader) {
+	if v, ok := r.String("id"); ok { m.Id = v }
+	if v, ok := r.String("client_id"); ok { m.ClientId = v }
+	if v, ok := r.String("patient_name"); ok { m.PatientName = v }
+	if v, ok := r.String("patient_document"); ok { m.PatientDocument = v }
+	if v, ok := r.String("patient_phone"); ok { m.PatientPhone = v }
+	if v, ok := r.String("patient_email"); ok { m.PatientEmail = v }
+	if v, ok := r.Int("reservation_time"); ok { m.ReservationTime = v }
+	if v, ok := r.String("date_label"); ok { m.DateLabel = v }
+	if v, ok := r.String("time_label"); ok { m.TimeLabel = v }
+	if v, ok := r.String("service_id"); ok { m.ServiceId = v }
+	if v, ok := r.String("service_name"); ok { m.ServiceName = v }
+	if v, ok := r.String("specialty"); ok { m.Specialty = v }
+	if v, ok := r.Int("duration_min"); ok { m.DurationMin = v }
+	if v, ok := r.String("staff_id"); ok { m.StaffId = v }
+	if v, ok := r.String("staff_name"); ok { m.StaffName = v }
+	if v, ok := r.String("status"); ok { m.Status = v }
+	if v, ok := r.String("origin"); ok { m.Origin = v }
+	if v, ok := r.Bool("overbooked"); ok { m.Overbooked = v }
+	if v, ok := r.Bool("paid"); ok { m.Paid = v }
+	if v, ok := r.String("creator_user_id"); ok { m.CreatorUserId = v }
+	if v, ok := r.String("notes"); ok { m.Notes = v }
+}
+
+type PatientReservationList []*PatientReservation
+
+func (s *PatientReservationList) Len() int             { return len(*s) }
+func (s *PatientReservationList) At(i int) model.Fielder { return (*s)[i] }
+func (s *PatientReservationList) Append() model.Fielder  { v := &PatientReservation{}; *s = append(*s, v); return v }
+func (s *PatientReservationList) IsNil() bool          { return s == nil }
+func (s *PatientReservationList) EncodeFields(_ model.FieldWriter) {}
+func (s *PatientReservationList) DecodeFields(_ model.FieldReader) {}
+
+func (m *PatientReservation) Validate(action byte) error {
 	return model.ValidateFields(action, m)
 }
 
@@ -1564,23 +1524,6 @@ var ServiceOption_ = struct {
 }{
 	Id: "id",
 	Name: "name",
-}
-
-func ReadOneServiceOption(qb *orm.QB, model *ServiceOption) (*ServiceOption, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllServiceOption(qb *orm.QB) (ServiceOptionList, error) {
-	var results ServiceOptionList
-	err := qb.ReadAll(
-		func() model.Model { return &ServiceOption{} },
-		func(m model.Model) { results = append(results, m.(*ServiceOption)) },
-	)
-	return results, err
 }
 
 type ClosureOption struct {
@@ -1784,6 +1727,9 @@ func (m *Module) MountOperations(reg crud.Registry) {
 	})
 	reg.AddReadOnlyEntity(&DeskReservation{}, func() model.Model { return &DeskReservation{} }, func(a crud.CurrentUser, args crud.ReadArgs, filter model.Model) (model.ModelSlice, error) {
 		return (&DeskReservation{}).Read(a, filter.(*DeskReservation), args, m)
+	})
+	reg.AddReadOnlyEntity(&PatientReservation{}, func() model.Model { return &PatientReservation{} }, func(a crud.CurrentUser, args crud.ReadArgs, filter model.Model) (model.ModelSlice, error) {
+		return (&PatientReservation{}).Read(a, filter.(*PatientReservation), args, m)
 	})
 	reg.AddReadOnlyEntity(&StaffOption{}, func() model.Model { return &StaffOption{} }, func(a crud.CurrentUser, args crud.ReadArgs, filter model.Model) (model.ModelSlice, error) {
 		return (&StaffOption{}).Read(a, filter.(*StaffOption), args, m)

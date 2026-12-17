@@ -1,13 +1,16 @@
 package seed
 
 import (
+	"webtyp.com/components/selectsearch"
 	"webtyp.com/crud"
 	"webtyp.com/ddl"
+	"webtyp.com/document"
 	. "webtyp.com/dom"
 	"webtyp.com/events/inprocess"
 	"webtyp.com/fmt"
 	. "webtyp.com/html"
 	"webtyp.com/orm"
+	"webtyp.com/printhtml"
 	"webtyp.com/storage/mem"
 	"webtyp.com/time"
 	"webtyp.com/unixid"
@@ -24,33 +27,71 @@ type fakeStaffReader struct{}
 
 func (fakeStaffReader) StaffExists(tenantId, staffId string) (bool, error) { return true, nil }
 func (fakeStaffReader) StaffCard(tenantId, staffId string) (string, string, bool, error) {
-	return "Dra. Soto", "Pediatría", true, nil
+	switch staffId {
+	case "staff-2":
+		return "Dr. Tony Stark", "Cirugía", true, nil
+	default:
+		return "Dra. Natasha Romanoff", "Medicina", true, nil
+	}
 }
 func (fakeStaffReader) OccupantOptions(tenantID string) ([]fmt.KeyValue, error) {
-	return []fmt.KeyValue{{Key: "staff-1", Value: "Dra. Soto"}}, nil
+	return []fmt.KeyValue{
+		{Key: "staff-1", Value: "Dra. Natasha Romanoff"},
+		{Key: "staff-2", Value: "Dr. Tony Stark"},
+	}, nil
 }
 
 type fakeCatalogReader struct{}
 
 func (fakeCatalogReader) ServiceExists(tenantId, serviceId string) (bool, error) { return true, nil }
 func (fakeCatalogReader) ServiceCard(tenantId, serviceId string) (string, float64, string, bool, error) {
-	return "Consulta General", 35000, "CLP", true, nil
+	switch serviceId {
+	case "svc-2":
+		return "Ecografía", 25000, "CLP", true, nil
+	case "svc-3":
+		return "Evaluación Quirúrgica", 40000, "CLP", true, nil
+	default:
+		return "Consulta Médica", 35000, "CLP", true, nil
+	}
 }
 
-type fakePatientDirectory struct{}
-
-func (fakePatientDirectory) GetPatient(tenantID, id string) (string, string, string, string, bool, error) {
-	return "", "", "", "", true, nil
+type demoPatient struct {
+	id, name, doc, phone, email string
 }
 
-func (fakePatientDirectory) FindPatient(tenantID, documentNumber string) (string, string, string, string, bool, error) {
-	if documentNumber == "12.345.678-5" || documentNumber == "12345678-5" {
-		return "pat-1", "Juan Pérez", "+56911223344", "juan@example.com", true, nil
+type fakePatientDirectory struct {
+	list []demoPatient
+}
+
+func newFakePatientDirectory() *fakePatientDirectory {
+	return &fakePatientDirectory{
+		list: []demoPatient{
+			{id: "pat-1", name: "Juan Pérez", doc: "12.345.678-5", phone: "+56911223344", email: "juan@example.com"},
+			{id: "pat-2", name: "María José Pérez", doc: "14.221.890-3", phone: "+56987654321", email: "maria.perez@mail.cl"},
+		},
+	}
+}
+
+func (d *fakePatientDirectory) GetPatient(tenantID, id string) (string, string, string, string, bool, error) {
+	for _, p := range d.list {
+		if p.id == id {
+			return p.name, p.doc, p.phone, p.email, true, nil
+		}
 	}
 	return "", "", "", "", false, nil
 }
 
-func (fakePatientDirectory) CreatePatient(tenantID, id, documentNumber, name, phone, email string) (string, error) {
+func (d *fakePatientDirectory) FindPatient(tenantID, documentNumber string) (string, string, string, string, bool, error) {
+	for _, p := range d.list {
+		if p.doc == documentNumber {
+			return p.id, p.name, p.phone, p.email, true, nil
+		}
+	}
+	return "", "", "", "", false, nil
+}
+
+func (d *fakePatientDirectory) CreatePatient(tenantID, id, documentNumber, name, phone, email string) (string, error) {
+	d.list = append(d.list, demoPatient{id: id, name: name, doc: documentNumber, phone: phone, email: email})
 	return id, nil
 }
 
@@ -87,17 +128,131 @@ func (fakePaymentGateway) StartOnlinePayment(tenantID, id, referenceModule, refe
 	return "/demo-success", "", "", nil
 }
 
-// demoPatientStep reemplaza la pantalla de patient_directory: elige siempre al mismo paciente de la demo.
-type demoPatientStep struct{}
-
-func (demoPatientStep) Render(choose func(id, name string)) *Element {
-	return Div().Child(
-		P().Text("Juan Pérez · 12.345.678-5"),
-		Button().Attr("type", "button").Text("Elegir paciente").OnClick(func(Event) { choose("pat-1", "Juan Pérez") }),
-	)
+// demoPatientStep permite buscar y elegir cualquiera de los pacientes semilla por RUT o nombre en la demo,
+// simular búsqueda en servidor (OnSearch) y abrir el alta rápida al pulsar Enter sobre un nombre inexistente (OnCreate).
+type demoPatientStep struct {
+	dir         *fakePatientDirectory
+	picker      *selectsearch.SelectSearch
+	onCreate    func(term string)
+	pendingName string
 }
 
-func (demoPatientStep) Reset() {}
+func (s *demoPatientStep) options() []selectsearch.SsOption {
+	out := make([]selectsearch.SsOption, 0, len(s.dir.list))
+	for _, p := range s.dir.list {
+		sub := p.doc
+		if p.email != "" {
+			if sub != "" {
+				sub += " · "
+			}
+			sub += p.email
+		}
+		out = append(out, selectsearch.SsOption{ID: p.id, Label: p.name, Sublabel: sub})
+	}
+	return out
+}
+
+func (s *demoPatientStep) SetOnCreate(fn func(term string)) {
+	s.onCreate = fn
+}
+
+func (s *demoPatientStep) Render(choose func(id, name string)) *Element {
+	s.picker = &selectsearch.SelectSearch{
+		Placeholder: "Search patient by name or RUT…",
+		Search:      selectsearch.SearchAlways,
+		Clearable:   true,
+		Options:     s.options(),
+		OnSearch: func(term string) []selectsearch.SsOption {
+			// Simula búsqueda en servidor contra el directorio de pacientes.
+			q := fmt.Convert(term).ToLower().TrimSpace().String()
+			var hits []selectsearch.SsOption
+			for _, o := range s.options() {
+				if fmt.Contains(fmt.Convert(o.Label).ToLower().String(), q) || fmt.Contains(fmt.Convert(o.Sublabel).ToLower().String(), q) {
+					hits = append(hits, o)
+				}
+			}
+			return hits
+		},
+		OnCreate: func(term string) {
+			s.pendingName = fmt.Convert(term).TrimSpace().String()
+			if s.onCreate != nil {
+				s.onCreate(s.pendingName)
+			}
+		},
+		OnSelect: func(id, _ string) {
+			if id == "" {
+				choose("", "")
+				return
+			}
+			for _, p := range s.dir.list {
+				if p.id == id {
+					choose(p.id, p.name)
+					return
+				}
+			}
+		},
+	}
+	s.picker.Init(nil)
+	return s.picker.Render()
+}
+
+func (s *demoPatientStep) Select(id string) {
+	if s.picker != nil {
+		s.picker.Select(id)
+	}
+}
+
+func (s *demoPatientStep) Reset() {
+	if s.picker != nil {
+		s.picker.Select("")
+	}
+}
+
+func (s *demoPatientStep) SyncOptions(selectedID string) {
+	if s.picker != nil {
+		s.picker.SetOptions(s.options())
+		s.picker.Select(selectedID)
+	}
+}
+
+type demoNewPatientForm struct {
+	Element
+	dir      *fakePatientDirectory
+	step     *demoPatientStep
+	onSaved  func(view.RecordResult)
+	onCancel func()
+}
+
+func (f *demoNewPatientForm) Render() *Element {
+	nameSig := NewString(f.step.pendingName)
+	docSig := NewString("")
+	phoneSig := NewString("")
+	emailSig := NewString("")
+	f.step.pendingName = ""
+
+	return Div().Set(ui.NameDeskView.Class(ui.PartDeskBody).AsAttr()).Child(
+		H2().Text("Nuevo paciente"),
+		Div().Child(Label().Text("Nombre"), Input("text").Set(ui.NameDeskView.Class(ui.PartDeskInput).AsAttr()).Attr("name", "demo-pat-name").Bind(nameSig)),
+		Div().Child(Label().Text("RUT / Documento"), Input("text").Set(ui.NameDeskView.Class(ui.PartDeskInput).AsAttr()).Attr("name", "demo-pat-doc").Bind(docSig)),
+		Div().Child(Label().Text("Teléfono"), Input("text").Set(ui.NameDeskView.Class(ui.PartDeskInput).AsAttr()).Attr("name", "demo-pat-phone").Bind(phoneSig)),
+		Div().Child(Label().Text("Correo electrónico"), Input("text").Set(ui.NameDeskView.Class(ui.PartDeskInput).AsAttr()).Attr("name", "demo-pat-email").Bind(emailSig)),
+		Div().Set(ui.NameDeskView.Class(ui.PartDeskActions).AsAttr()).Child(
+			Button().Attr("type", "button").Set(ui.NameDeskView.Class(ui.PartDeskSubtle).AsAttr()).Text("Cancelar").OnClick(func(Event) {
+				f.onCancel()
+			}),
+			Button().Attr("type", "button").Set(ui.NameDeskView.Class(ui.PartDeskPrimary).AsAttr()).Text("Guardar paciente").OnClick(func(Event) {
+				name := fmt.Convert(nameSig.Get()).TrimSpace().String()
+				if name == "" {
+					return
+				}
+				id := "pat-" + fmt.Convert(len(f.dir.list)+1).String()
+				_, _ = f.dir.CreatePatient(demoTenantID, id, docSig.Get(), name, phoneSig.Get(), emailSig.Get())
+				f.step.SyncOptions(id)
+				f.onSaved(view.RecordResult{ID: id, Label: name})
+			}),
+		),
+	)
+}
 
 // demoPaymentStep reemplaza la pantalla de payment_manager: registra un pago de demostración.
 type demoPaymentStep struct{}
@@ -122,6 +277,7 @@ func Demo() (view.Demo, error) {
 	if err != nil {
 		return view.Demo{}, err
 	}
+	patients := newFakePatientDirectory()
 	mod, err := ab.New(orm.New(mem.New()), ab.Deps{
 		Publisher: &inprocess.Broker{},
 		IDs:       ids,
@@ -129,7 +285,7 @@ func Demo() (view.Demo, error) {
 		Zone:      zone,
 		Staff:     fakeStaffReader{},
 		Catalog:   fakeCatalogReader{},
-		Patients:  fakePatientDirectory{},
+		Patients:  patients,
 		Hours:     fakeOpeningHours{},
 		Payments:  fakePaymentGateway{},
 	})
@@ -137,20 +293,41 @@ func Demo() (view.Demo, error) {
 		return view.Demo{}, err
 	}
 	if _, err := Load(mod, demoTenantID, LoadOptions{
-		Staff:      []StaffSeed{{ID: "staff-1", Name: "Dra. Soto", Specialty: "Pediatría"}},
-		Services:   []ServiceSeed{{ID: "svc-1", Specialty: "Pediatría"}},
+		Staff: []StaffSeed{
+			{ID: "staff-1", Name: "Dra. Natasha Romanoff", Specialty: "Medicina"},
+			{ID: "staff-2", Name: "Dr. Tony Stark", Specialty: "Cirugía"},
+		},
+		Services: []ServiceSeed{
+			{ID: "svc-1", Specialty: "Medicina"},
+			{ID: "svc-2", Specialty: "Medicina"},
+			{ID: "svc-3", Specialty: "Cirugía"},
+		},
 		PatientIDs: []string{"pat-1", "pat-2"},
 	}); err != nil {
 		return view.Demo{}, err
 	}
 	return view.Demo{
-		Label:      ui.NavLabel,
-		Timezone:   "America/Santiago",
-		ActingAs:   "demo-user-ana",
+		Label:           ui.NavLabel,
+		Timezone:        "America/Santiago",
+		DocumentEngines: []document.Engine{printhtml.NewEngine()},
+		Cases:           []view.DemoCase{{ActingAs: "demo-user-ana"}},
 		Modules:    []crud.Module{mod},
 		Migrations: []ddl.Step{{Name: ab.Definition.Name, Run: migrate.Migrate}},
 		Screens: func(d view.BrowserDeps) []view.Screen {
-			return ui.Screens(d, ui.Steps{Patient: demoPatientStep{}, Payment: demoPaymentStep{}})
+			if d.Documents == nil {
+				d.Documents = document.NewCatalog(document.Letterhead{}, printhtml.NewEngine())
+			}
+			patStep := &demoPatientStep{dir: patients}
+			return ui.Screens(d, ui.Steps{
+				Patient: patStep,
+				Payment: demoPaymentStep{},
+				OpenForm: func(_ string, onSaved func(view.RecordResult), onCancel func()) Component {
+					return &demoNewPatientForm{dir: patients, step: patStep, onSaved: onSaved, onCancel: onCancel}
+				},
+				CashierEnabled: true,
+				PrinterEnabled: true,
+				EmailEnabled:   true,
+			})
 		},
 	}, nil
 }

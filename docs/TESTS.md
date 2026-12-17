@@ -47,4 +47,6 @@ funciones internas. El doble de la cola de llamadas externas es [queue_double_te
 | [H-BOOKING-04](../stories/h_booking_04_desk_history_and_filters.go) | Recepción filtra en el panel único v3, escribe nota interna (fuera del comprobante) y vuelve a reservar desde el historial del paciente («Reservar de nuevo →»). |
 | [TestSync_ReservationsAreTodaysOfTheProfessional](../tests/sync_test.go) | baja la agenda de hoy del profesional y sus pacientes son los de esas reservas |
 | [TestDeskView_ActivateRendersVoucher](../tests/desk_test.go) | `DeskView.Activate` renderiza el comprobante en el `mediaviewer` embebido (`<iframe>`). |
+| [TestDeskView_ClearPatientCallsReset](../ui/desk_wasm_test.go) | «Limpiar paciente» en recepción vacía el paso del paciente (`PatientStep.Reset`) una sola vez. |
+| [TestDeskView_SaveSlotTakenShowsTranslatedWarning](../ui/desk_wasm_test.go) | Guardar un horario que otro ya tomó muestra el aviso traducido, no el error crudo. |
 | [TestReservation_CreateHonorsDeskStatus](../tests/reservation_test.go) | recepción puede crear la reserva ya confirmada (`CONFIRMED`), rechaza transiciones inválidas desde `PENDING` y la reserva en línea siempre entra `PENDING`. |

@@ -72,7 +72,82 @@ func reservationsCSS() *css.Stylesheet {
 		Stylesheet()
 }
 
-// RenderCSS lo ejecuta sitec al construir: las cuatro hojas del paquete ui en una.
+// deskViewCSS es el estilo de la tarjeta izquierda del panel único de recepción (v3).
+// La separación en dos tarjetas la dibuja platformd (PrimaryCard + SecondaryCard con view.SplitHalf).
+func deskViewCSS() *css.Stylesheet {
+	return widgetstyle.For(&ui.DeskView{}).
+		Root(widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Fill()).
+		Part(ui.PartDeskBody, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Fill()).
+		Part(ui.PartDeskTopBar, widgetstyle.Row(widgetstyle.Space2), widgetstyle.DividerBelow(), widgetstyle.KeepSize()).
+		Part(ui.PartDeskPatientBar, widgetstyle.Row(widgetstyle.Space2), widgetstyle.Grow()).
+		Part(ui.PartDeskPatientChip, widgetstyle.Row(widgetstyle.Space2), widgetstyle.Grow(), widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd)).
+		Part(ui.PartDeskPatientBtn, widgetstyle.Button(widgetstyle.Subtle)).
+		Part(ui.PartDeskViewer, widgetstyle.Stack(widgetstyle.SpaceNone), widgetstyle.Fill(), widgetstyle.HideOverflow()).
+		Part(ui.PartDeskInternal, widgetstyle.Stack(widgetstyle.Space1), widgetstyle.As(widgetstyle.Inset), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd), widgetstyle.KeepSize()).
+		Part(ui.PartDeskLabelRow, widgetstyle.Row(widgetstyle.Space1)).
+		Part(ui.PartDeskInput, widgetstyle.As(widgetstyle.Field), widgetstyle.Width(widgetstyle.Full), widgetstyle.Round(widgetstyle.RadiusMd), widgetstyle.PadInline(widgetstyle.Space3), widgetstyle.ControlBox()).
+		Part(ui.PartDeskChips, widgetstyle.Row(widgetstyle.Space2)).
+		Part(ui.PartDeskChip, widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space1), widgetstyle.PadInline(widgetstyle.Space3), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.FontSize(widgetstyle.TextSm)).
+		When(widget.Selected, ui.PartDeskChip, widgetstyle.As(widgetstyle.Accent)).
+		Part(ui.PartDeskActions, widgetstyle.Row(widgetstyle.Space2), widgetstyle.KeepSize()).
+		Part(ui.PartDeskPrimary, widgetstyle.Button(widgetstyle.Primary), widgetstyle.PushEnd()).
+		When(widget.Busy, ui.PartDeskPrimary, widgetstyle.As(widgetstyle.Inactive)).
+		Part(ui.PartDeskToggle, widgetstyle.Row(widgetstyle.Space1), widgetstyle.As(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd), widgetstyle.FontSize(widgetstyle.TextSm)).
+		When(widget.Selected, ui.PartDeskToggle, widgetstyle.As(widgetstyle.AccentWash)).
+		When(widget.Disabled, ui.PartDeskToggle, widgetstyle.As(widgetstyle.Inactive)).
+		Part(ui.PartDeskSubtle, widgetstyle.Button(widgetstyle.Subtle)).
+		Part(ui.PartDeskOpenForm, widgetstyle.Stack(widgetstyle.Space3), widgetstyle.Grow()).
+		Stylesheet()
+}
+
+// deskAsideCSS es el estilo de la tarjeta derecha del panel único de recepción (v3).
+func deskAsideCSS() *css.Stylesheet {
+	return widgetstyle.For(&ui.DeskAside{}).
+		Root(widgetstyle.Stack(widgetstyle.Space3), widgetstyle.Fill()).
+		Part(ui.PartAsideTabs, widgetstyle.Row(widgetstyle.Space1), widgetstyle.PushEnd(), widgetstyle.KeepSize()).
+		Part(ui.PartAsideTab, widgetstyle.As(widgetstyle.Subtle), widgetstyle.Interactive(widgetstyle.Subtle), widgetstyle.Row(widgetstyle.Space1), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.PadInline(widgetstyle.Space3), widgetstyle.Round(widgetstyle.RadiusMd), widgetstyle.FontSize(widgetstyle.TextSm), widgetstyle.FontWeight(widgetstyle.WeightBold)).
+		When(widget.Current, ui.PartAsideTab, widgetstyle.As(widgetstyle.Accent)).
+		Part(ui.PartAsideBadge, widgetstyle.As(widgetstyle.Inset), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.PadInline(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs)).
+		Part(ui.PartAsidePane, widgetstyle.Stack(widgetstyle.Space3), widgetstyle.KeepSize()).
+		Part(ui.PartAsideFilters, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.As(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space3), widgetstyle.Round(widgetstyle.RadiusMd), widgetstyle.KeepSize()).
+		Part(ui.PartAsideFilterTop, widgetstyle.Row(widgetstyle.Space2)).
+		Part(ui.PartAsideSpecChips, widgetstyle.Row(widgetstyle.Space1), widgetstyle.Grow()).
+		Part(ui.PartAsideSpecChip, widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space1), widgetstyle.PadInline(widgetstyle.Space3), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.FontSize(widgetstyle.TextXs), widgetstyle.FontWeight(widgetstyle.WeightBold)).
+		When(widget.Current, ui.PartAsideSpecChip, widgetstyle.As(widgetstyle.Accent)).
+		Part(ui.PartAsideClearLink, widgetstyle.Button(widgetstyle.Bare), widgetstyle.FontSize(widgetstyle.TextXs)).
+		Part(ui.PartAsideCoopGrid, widgetstyle.Stack(widgetstyle.Space2)).
+		Part(ui.PartAsideAgenda, widgetstyle.FixedGrid(2, widgetstyle.Space3), widgetstyle.Fill()).
+		On(css.Mobile, ui.PartAsideAgenda, widgetstyle.FixedGrid(1, widgetstyle.Space2), widgetstyle.FillAndGrow()).
+		Part(ui.PartAsideCalendar, widgetstyle.Stack(widgetstyle.Space3), widgetstyle.Fill()).
+		Part(ui.PartAsideSlotsCol, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Fill()).
+		Part(ui.PartAsideSlotsHead, widgetstyle.FontSize(widgetstyle.TextSm), widgetstyle.FontWeight(widgetstyle.WeightBold), widgetstyle.KeepSize()).
+		Part(ui.PartAsideSlotsList, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Scroll(), widgetstyle.ScrollCue()).
+		Part(ui.PartAsideSlotRow, widgetstyle.Row(widgetstyle.Space2), widgetstyle.OneLine(), widgetstyle.As(widgetstyle.Inset), widgetstyle.Interactive(widgetstyle.Inset), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd)).
+		When(widget.Current, ui.PartAsideSlotRow, widgetstyle.As(widgetstyle.Accent)).
+		Part(ui.PartAsideSlotFree, widgetstyle.Row(widgetstyle.Space2), widgetstyle.OneLine(), widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd)).
+		When(widget.Current, ui.PartAsideSlotFree, widgetstyle.As(widgetstyle.Accent)).
+		Part(ui.PartAsideSlotTime, widgetstyle.FontWeight(widgetstyle.WeightBold)).
+		Part(ui.PartAsideSlotBody, widgetstyle.Stack(widgetstyle.SpaceNone), widgetstyle.Grow(), widgetstyle.StartContent()).
+		Part(ui.PartAsideSlotName, widgetstyle.FontSize(widgetstyle.TextSm), widgetstyle.FontWeight(widgetstyle.WeightBold)).
+		Part(ui.PartAsideSlotMeta, widgetstyle.FontSize(widgetstyle.TextXs)).
+		Part(ui.PartAsideServiceLine, widgetstyle.FontSize(widgetstyle.TextXs)).
+		Part(ui.PartAsideSlotTags, widgetstyle.Row(widgetstyle.Space1)).
+		Part(ui.PartAsideTag, widgetstyle.As(widgetstyle.Panel), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.PadInline(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs)).
+		Part(ui.PartAsideTagOk, widgetstyle.As(widgetstyle.Success), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.PadInline(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs), widgetstyle.FontWeight(widgetstyle.WeightBold)).
+		Part(ui.PartAsideTagWarn, widgetstyle.As(widgetstyle.AccentWash), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.PadInline(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs), widgetstyle.FontWeight(widgetstyle.WeightBold)).
+		Part(ui.PartAsideTagDanger, widgetstyle.As(widgetstyle.DangerWash), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.PadInline(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs), widgetstyle.FontWeight(widgetstyle.WeightBold)).
+		Part(ui.PartAsideTagDone, widgetstyle.As(widgetstyle.Subtle), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.PadInline(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs)).
+		Part(ui.PartAsideHistBar, widgetstyle.Row(widgetstyle.Space2)).
+		Part(ui.PartAsideHistList, widgetstyle.Stack(widgetstyle.Space2)).
+		Part(ui.PartAsideHistRow, widgetstyle.Stack(widgetstyle.Space1), widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space3), widgetstyle.Round(widgetstyle.RadiusMd)).
+		Part(ui.PartAsideHistTop, widgetstyle.Row(widgetstyle.Space2)).
+		Part(ui.PartAsideHistFoot, widgetstyle.Row(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs)).
+		Part(ui.PartAsideHistCTA, widgetstyle.FontWeight(widgetstyle.WeightBold)).
+		Part(ui.PartAsideEmpty, widgetstyle.FontSize(widgetstyle.TextSm)).
+		Stylesheet()
+}
+
+// RenderCSS lo ejecuta sitec al construir: las hojas del paquete ui en una.
 func RenderCSS() *css.Stylesheet {
-	return css.NewStylesheet(scheduleCSS(), serviceConfigCSS(), bookingFlowCSS(), reservationsCSS())
+	return css.NewStylesheet(scheduleCSS(), serviceConfigCSS(), bookingFlowCSS(), reservationsCSS(), deskViewCSS(), deskAsideCSS())
 }

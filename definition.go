@@ -34,7 +34,7 @@ var Definition = model.ModuleDefinition{
 		EmployeeServiceConfigModel, WorkCalendarConfigModel, WorkCalendarBlockModel, WorkCalendarExceptionModel,
 		ReservationModel, ReservationOverbookingModel, OnlineReservationModel, OnlineReceiptModel, ReservationExpiryModel, ConflictRecomputeModel,
 		BookableServiceModel, BookableSlotModel, TimeSlotModel, DayLimitsModel, ConflictingReservationModel,
-		DeskReservationModel, StaffOptionModel, ServiceOptionModel, ClosureOptionModel,
+		DeskReservationModel, PatientReservationModel, StaffOptionModel, ServiceOptionModel, ClosureOptionModel,
 	},
 }
 
@@ -382,8 +382,8 @@ var StaffOptionModel = model.Definition{
 	},
 }
 
-// DeskReservationModel es la fila enriquecida de la pantalla «Reservas» para recepción:
-// resuelve paciente, profesional y servicio en el servidor sin acoplar la UI a otros módulos.
+// DeskReservationModel es la fila enriquecida de la pantalla de recepción:
+// resuelve paciente, profesional, servicio, origen y pago en el servidor sin acoplar la UI a otros módulos.
 var DeskReservationModel = model.Definition{
 	Name:  "desk_reservation",
 	Wire:  true,
@@ -392,14 +392,58 @@ var DeskReservationModel = model.Definition{
 	Fields: model.Fields{
 		{Name: "id", Type: model.Text(), OmitEmpty: true},
 		{Name: "date", Type: model.Text(), OmitEmpty: true},
+		{Name: "client_id", Type: model.Text(), OmitEmpty: true},
 		{Name: "staff_id", Type: model.Text(), OmitEmpty: true},
+		{Name: "service_id", Type: model.Text(), OmitEmpty: true},
+		{Name: "specialty", Type: model.Text(), OmitEmpty: true},
 		{Name: "status", Type: model.Text(), OmitEmpty: true},
+		{Name: "origin", Type: model.Text(), OmitEmpty: true},
+		{Name: "overbooked", Type: model.Bool(), OmitEmpty: true},
+		{Name: "paid", Type: model.Bool(), OmitEmpty: true},
+		{Name: "creator_user_id", Type: model.Text(), OmitEmpty: true},
 		{Name: "reservation_time", Type: model.Int(), OmitEmpty: true},
 		{Name: "time_label", Type: model.Text(), OmitEmpty: true},
+		{Name: "duration_min", Type: model.Int(), OmitEmpty: true},
+		{Name: "price", Type: model.Float(), OmitEmpty: true},
+		{Name: "currency", Type: model.Text(), OmitEmpty: true},
 		{Name: "patient_name", Type: model.Text(), OmitEmpty: true},
 		{Name: "patient_document", Type: model.Text(), OmitEmpty: true},
+		{Name: "patient_phone", Type: model.Text(), OmitEmpty: true},
+		{Name: "patient_email", Type: model.Text(), OmitEmpty: true},
 		{Name: "staff_name", Type: model.Text(), OmitEmpty: true},
 		{Name: "service_name", Type: model.Text(), OmitEmpty: true},
+		{Name: "notes", Type: model.Text(), OmitEmpty: true},
+	},
+}
+
+// PatientReservationModel es el historial de reservas de un paciente (más reciente primero, sin datos clínicos).
+// Filtra por client_id y opcionalmente por specialty, service_id o staff_id.
+var PatientReservationModel = model.Definition{
+	Name:  "patient_reservation",
+	Wire:  true,
+	Allow: model.Read,
+	Rules: model.Rules{Read: model.AddMyBusinessRule},
+	Fields: model.Fields{
+		{Name: "id", Type: model.Text(), OmitEmpty: true},
+		{Name: "client_id", Type: model.Text(), OmitEmpty: true},
+		{Name: "patient_name", Type: model.Text(), OmitEmpty: true},
+		{Name: "patient_document", Type: model.Text(), OmitEmpty: true},
+		{Name: "patient_phone", Type: model.Text(), OmitEmpty: true},
+		{Name: "patient_email", Type: model.Text(), OmitEmpty: true},
+		{Name: "reservation_time", Type: model.Int(), OmitEmpty: true},
+		{Name: "date_label", Type: model.Text(), OmitEmpty: true},
+		{Name: "time_label", Type: model.Text(), OmitEmpty: true},
+		{Name: "service_id", Type: model.Text(), OmitEmpty: true},
+		{Name: "service_name", Type: model.Text(), OmitEmpty: true},
+		{Name: "specialty", Type: model.Text(), OmitEmpty: true},
+		{Name: "duration_min", Type: model.Int(), OmitEmpty: true},
+		{Name: "staff_id", Type: model.Text(), OmitEmpty: true},
+		{Name: "staff_name", Type: model.Text(), OmitEmpty: true},
+		{Name: "status", Type: model.Text(), OmitEmpty: true},
+		{Name: "origin", Type: model.Text(), OmitEmpty: true},
+		{Name: "overbooked", Type: model.Bool(), OmitEmpty: true},
+		{Name: "paid", Type: model.Bool(), OmitEmpty: true},
+		{Name: "creator_user_id", Type: model.Text(), OmitEmpty: true},
 		{Name: "notes", Type: model.Text(), OmitEmpty: true},
 	},
 }

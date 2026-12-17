@@ -4,6 +4,7 @@ import (
 	"webtyp.com/fmt"
 	"webtyp.com/layout"
 	"webtyp.com/layout/crudview"
+	"webtyp.com/model"
 	"webtyp.com/router"
 	"webtyp.com/unixid"
 	"webtyp.com/view"
@@ -28,24 +29,33 @@ var (
 func (s *ServiceConfigView) WidgetName() widget.Name { return NameServiceConfigView }
 func (s *ServiceConfigView) WidgetKind() widget.Kind { return widget.Region }
 
-// NewServiceConfigView construye la pestaña "Servicios" de la pantalla Personal.
-func NewServiceConfigView(caller router.Caller) Component {
-	v := &ServiceConfigView{caller: caller}
+// NewServiceConfigView construye la pestaña "Servicios" de la pantalla Personal; can es lo que puede hacer quien
+// entró (view.BrowserDeps.Can): la lista ofrece solo esas acciones.
+//
+// Ejemplo: NewServiceConfigView(d.Caller, d.Can)
+func NewServiceConfigView(caller router.Caller, can func(model.Resource, model.Action) bool) Component {
+	v := &ServiceConfigView{caller: caller, can: can}
 	v.panel = NewNodes()
 	v.asideList = NewNodes()
 	v.asideFooter = NewNodes()
-	v.picker = newStaffPicker(caller, func(string) { v.rebuildPanel() })
+	v.picker = newStaffPicker(caller, func(string) {
+		if !v.loading { // mientras Activate carga, el panel se arma una sola vez al terminar, con el profesional elegido
+			v.rebuildPanel()
+		}
+	})
 	return v
 }
 
 type ServiceConfigView struct {
 	Element
 	caller      router.Caller
+	can         func(model.Resource, model.Action) bool
 	picker      *staffPicker
 	panel       *SignalNodes
 	asideList   *SignalNodes
 	asideFooter *SignalNodes
 	serviceOpts []fmt.KeyValue
+	loading     bool // Activate está leyendo profesionales y servicios: el panel está vacío hasta que termine
 }
 
 // Aside entrega la tarjeta lateral de la pantalla (selector de profesional + lista de servicios + pie «+»).
@@ -78,6 +88,16 @@ func (s *ServiceConfigView) Activate() {
 	if s.panel == nil {
 		s.panel = NewNodes()
 	}
+	// Hasta tener el catálogo al día no se muestra la lista anterior: lo que se escribiera en ella se perdería al
+	// armarla de nuevo (un servicio recién creado tiene que estar entre las opciones).
+	s.loading = true
+	s.panel.Set(nil)
+	if s.asideList != nil {
+		s.asideList.Set(nil)
+	}
+	if s.asideFooter != nil {
+		s.asideFooter.Set(nil)
+	}
 	list := &ab.ServiceOptionList{}
 	readFiltered(s.caller, &ab.ServiceOption{}, &ab.ServiceOption{}, list, func(err error) {
 		if err == nil {
@@ -87,7 +107,10 @@ func (s *ServiceConfigView) Activate() {
 			}
 			s.serviceOpts = opts
 		}
-		s.picker.load(s.rebuildPanel)
+		s.picker.load(func() {
+			s.loading = false
+			s.rebuildPanel()
+		})
 	})
 }
 
@@ -110,6 +133,7 @@ func (s *ServiceConfigView) rebuildPanel() {
 		ParentID:  ID + ".services." + staffID,
 		Presenter: ab.NewEmployeeServiceConfigView(s.caller, staffID, view.WithOptions(ab.EmployeeServiceConfig_.ServiceId, s.serviceOpts...)),
 		IDs:       ids,
+		Can:       s.can,
 	})
 	if err != nil {
 		s.panel.Set([]*Element{Div().Text("Error interno: " + err.Error())})

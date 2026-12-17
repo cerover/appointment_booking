@@ -49,12 +49,13 @@ type Data struct {
 func Load(m *ab.Module, tenantID string, up LoadOptions) (Data, error) {
 	var data Data
 
-	// 1. Configuración de calendario por cada funcionario.
+	// 1. Configuración de calendario por cada funcionario (permite sobrecupos en demo).
 	for _, sm := range up.Staff {
 		err := m.UpsertCalendarConfig(ab.WorkCalendarConfig{
-			TenantId: tenantID,
-			StaffId:  sm.ID,
-			IsActive: true,
+			TenantId:          tenantID,
+			StaffId:           sm.ID,
+			IsActive:          true,
+			MaxOverbookPerDay: 3,
 		})
 		if err != nil {
 			return data, err
@@ -74,39 +75,46 @@ func Load(m *ab.Module, tenantID string, up LoadOptions) (Data, error) {
 		}
 	}
 
-	// 3. Servicio por funcionario buscando coincidencia entre especialidad y catálogo.
+	// 3. Servicios por funcionario buscando coincidencia entre especialidad y catálogo (todos los que calcen).
 	for _, sm := range up.Staff {
-		var matchedServiceID string
+		matched := 0
 		for _, s := range up.Services {
-			if s.Specialty == sm.Specialty {
-				matchedServiceID = s.ID
-				break
+			if s.Specialty != sm.Specialty {
+				continue
 			}
+			esc, err := m.CreateEmployeeServiceConfig(ab.EmployeeServiceConfig{
+				TenantId:        tenantID,
+				StaffId:         sm.ID,
+				ServiceId:       s.ID,
+				DurationMin:     30,
+				BufferMin:       0,
+				PaymentRequired: len(data.ServiceConfigs) == 0,
+				IsActive:        true,
+			})
+			if err != nil {
+				return data, err
+			}
+			data.ServiceConfigs = append(data.ServiceConfigs, esc)
+			matched++
 		}
-
-		if matchedServiceID == "" && len(up.Services) > 0 {
-			matchedServiceID = up.Services[0].ID
+		if matched == 0 && len(up.Services) > 0 {
+			esc, err := m.CreateEmployeeServiceConfig(ab.EmployeeServiceConfig{
+				TenantId:        tenantID,
+				StaffId:         sm.ID,
+				ServiceId:       up.Services[0].ID,
+				DurationMin:     30,
+				BufferMin:       0,
+				PaymentRequired: len(data.ServiceConfigs) == 0,
+				IsActive:        true,
+			})
+			if err != nil {
+				return data, err
+			}
+			data.ServiceConfigs = append(data.ServiceConfigs, esc)
 		}
-
-		if matchedServiceID == "" {
+		if matched == 0 && len(up.Services) == 0 {
 			return data, fmt.Err("no se encontró servicio en catálogo para la especialidad " + sm.Specialty + " del profesional " + sm.Name)
 		}
-
-		// El primer profesional cobra en mesón antes de confirmar: la demo
-		// recorre así el pago del paso 6.
-		esc, err := m.CreateEmployeeServiceConfig(ab.EmployeeServiceConfig{
-			TenantId:        tenantID,
-			StaffId:         sm.ID,
-			ServiceId:       matchedServiceID,
-			DurationMin:     30,
-			BufferMin:       0,
-			PaymentRequired: len(data.ServiceConfigs) == 0,
-			IsActive:        true,
-		})
-		if err != nil {
-			return data, err
-		}
-		data.ServiceConfigs = append(data.ServiceConfigs, esc)
 	}
 
 	if len(data.ServiceConfigs) == 0 {
@@ -128,7 +136,7 @@ func Load(m *ab.Module, tenantID string, up LoadOptions) (Data, error) {
 	var targetDay string
 	var lastErr error
 	booked := false
-	for offset := int64(1); offset <= maxSeedDays && !booked; offset++ {
+	for offset := int64(0); offset <= maxSeedDays && !booked; offset++ {
 		candidate := nowSec + time.Unix(offset)*time.Day
 		wd := zone.Weekday(candidate)
 		if wd == 0 || wd == 6 {
@@ -144,8 +152,9 @@ func Load(m *ab.Module, tenantID string, up LoadOptions) (Data, error) {
 			TenantId:                tenantID,
 			ClientId:                patient1ID,
 			EmployeeServiceConfigId: data.ServiceConfigs[0].Id,
-			SlotTimeUtc:            slotStartUtc,
+			SlotTimeUtc:             slotStartUtc,
 			Origin:                  ab.OriginCounter,
+			Notes:                   "Paciente solicita pasar a primera hora",
 		})
 		if lastErr == nil {
 			booked = true
@@ -172,14 +181,15 @@ func Load(m *ab.Module, tenantID string, up LoadOptions) (Data, error) {
 	}
 	data.Reservations = append(data.Reservations, res1Confirmed)
 
-	// Segunda reserva
+	// Segunda reserva (Online, confirmada)
 	res2, err := m.CreateReservation(ab.CreateReservationCmd{
 		Id:                      DemoReservation2ID,
 		TenantId:                tenantID,
 		ClientId:                patient2ID,
 		EmployeeServiceConfigId: data.ServiceConfigs[0].Id,
-		SlotTimeUtc:            slotStartUtc2,
-		Origin:                  ab.OriginCounter,
+		SlotTimeUtc:             slotStartUtc2,
+		Origin:                  ab.OriginOnline,
+		Notes:                   "Reserva tomada desde portal web",
 	})
 	if err != nil {
 		return data, err
@@ -197,6 +207,37 @@ func Load(m *ab.Module, tenantID string, up LoadOptions) (Data, error) {
 		return data, err
 	}
 	data.Reservations = append(data.Reservations, res2Confirmed)
+
+	// Visitas históricas pasadas para probar «Historial del paciente» y «Reservar de nuevo» (D2, D7).
+	past1 := nowSec - 14*time.Day
+	past2 := nowSec - 45*time.Day
+	_, _ = m.ImportReservation(ab.Reservation{
+		Id:                      "demo-history-1",
+		TenantId:                tenantID,
+		ClientId:                patient1ID,
+		EmployeeServiceConfigId: data.ServiceConfigs[0].Id,
+		StaffIdsnapshot:         data.ServiceConfigs[0].StaffId,
+		ServiceIdsnapshot:       data.ServiceConfigs[0].ServiceId,
+		DurationMinSnapshot:     data.ServiceConfigs[0].DurationMin,
+		ReservationTime:         int64(past1),
+		Status:                  ab.StatusCompleted,
+		Origin:                  ab.OriginCounter,
+		Notes:                   "Control anterior sin novedades",
+	})
+	lastCfg := data.ServiceConfigs[len(data.ServiceConfigs)-1]
+	_, _ = m.ImportReservation(ab.Reservation{
+		Id:                      "demo-history-2",
+		TenantId:                tenantID,
+		ClientId:                patient1ID,
+		EmployeeServiceConfigId: lastCfg.Id,
+		StaffIdsnapshot:         lastCfg.StaffId,
+		ServiceIdsnapshot:       lastCfg.ServiceId,
+		DurationMinSnapshot:     lastCfg.DurationMin,
+		ReservationTime:         int64(past2),
+		Status:                  ab.StatusNoShow,
+		Origin:                  ab.OriginOnline,
+		Notes:                   "No asistió a control previo",
+	})
 
 	return data, nil
 }

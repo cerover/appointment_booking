@@ -8,7 +8,7 @@ import (
 )
 
 // Read responde la lectura de desk_reservation: las reservas del día pedido (por defecto hoy en la zona de la clínica)
-// con los nombres de paciente, profesional y servicio resueltos en el servidor, ordenadas por hora.
+// con los nombres de paciente, profesional, servicio, origen, sobrecupo y pago resueltos en el servidor.
 func (p *DeskReservation) Read(a crud.CurrentUser, filter *DeskReservation, args crud.ReadArgs, m *Module) (model.ModelSlice, error) {
 	date := ""
 	if filter != nil {
@@ -28,6 +28,9 @@ func (p *DeskReservation) Read(a crud.CurrentUser, filter *DeskReservation, args
 	if filter != nil && filter.StaffId != "" {
 		conds = append(conds, storage.Eq(Reservation_.StaffIdsnapshot, filter.StaffId))
 	}
+	if filter != nil && filter.ServiceId != "" {
+		conds = append(conds, storage.Eq(Reservation_.ServiceIdsnapshot, filter.ServiceId))
+	}
 	if filter != nil && filter.Status != "" {
 		conds = append(conds, storage.Eq(Reservation_.Status, filter.Status))
 	}
@@ -46,18 +49,33 @@ func (p *DeskReservation) Read(a crud.CurrentUser, filter *DeskReservation, args
 		item := &DeskReservation{
 			Id:              r.Id,
 			Date:            date,
+			ClientId:        r.ClientId,
 			StaffId:         r.StaffIdsnapshot,
+			ServiceId:       r.ServiceIdsnapshot,
 			Status:          r.Status,
+			Origin:          r.Origin,
+			Overbooked:      r.Overbooked,
+			Paid:            r.PaymentId != "",
+			CreatorUserId:   r.CreatorUserId,
 			ReservationTime: r.ReservationTime,
 			TimeLabel:       m.zone.Clock(time.Unix(r.ReservationTime)),
+			DurationMin:     r.DurationMinSnapshot,
+			Price:           r.PriceSnapshot,
+			Currency:        r.CurrencySnapshot,
 			Notes:           r.Notes,
 		}
-		if name, doc, _, _, ok, err := m.patients.GetPatient(m.tenantID, r.ClientId); err == nil && ok {
+		if name, doc, phone, email, ok, err := m.patients.GetPatient(m.tenantID, r.ClientId); err == nil && ok {
 			item.PatientName = name
 			item.PatientDocument = doc
+			item.PatientPhone = phone
+			item.PatientEmail = email
 		}
-		if name, _, _, err := m.staff.StaffCard(m.tenantID, r.StaffIdsnapshot); err == nil {
+		if name, specialty, _, err := m.staff.StaffCard(m.tenantID, r.StaffIdsnapshot); err == nil {
 			item.StaffName = name
+			item.Specialty = specialty
+		}
+		if filter != nil && filter.Specialty != "" && item.Specialty != filter.Specialty {
+			continue
 		}
 		if name, _, _, _, err := m.catalog.ServiceCard(m.tenantID, r.ServiceIdsnapshot); err == nil {
 			item.ServiceName = name

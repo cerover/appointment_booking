@@ -1,21 +1,15 @@
+//go:build wasm
+
 package tests
 
 import (
 	"testing"
 
 	"github.com/veltylabs/appointment_booking/seed"
-	"webtyp.com/view"
+	"webtyp.com/layout/app/demotest"
 )
 
-func TestDemo_Valid(t *testing.T) {
-	demo, err := seed.Demo()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := demo.Validate(); err != nil {
-		t.Fatal(err)
-	}
-	if len(demo.Screens(view.BrowserDeps{})) == 0 {
-		t.Fatal("the demo shows no screen")
-	}
+// Cada caso de la demo abre y muestra sus pantallas en el navegador.
+func TestDemo_EveryCaseOpens(t *testing.T) {
+	demotest.EveryCase(t, seed.Demo)
 }

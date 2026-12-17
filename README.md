@@ -141,3 +141,5 @@ La API en Go que usan otros módulos (`ConfirmedByStaff`, `Charge`, `ConfirmPaid
 | 5 | [docs/diagrams/database.md](docs/diagrams/database.md) | ¿Qué tablas hay? |
 | 6 | [docs/diagrams/sequence.md](docs/diagrams/sequence.md) | ¿Quién llama a quién? |
 | 7 | [docs/TESTS.md](docs/TESTS.md) | ¿Qué prueba cada test y cómo se corre? |
+
+Sin conexión: `SyncRules`/`SyncTables` (D22).
