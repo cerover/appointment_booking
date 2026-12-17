@@ -64,3 +64,19 @@ require (
 	webtyp.com/rpc v0.2.62 // indirect
 	webtyp.com/securityevent v0.0.12 // indirect
 )
+
+replace webtyp.com/document => ../../../webtyp/document
+
+replace webtyp.com/printhtml => ../../../webtyp/printhtml
+
+replace webtyp.com/components => ../../../webtyp/components
+
+replace webtyp.com/dom => ../../../webtyp/dom
+
+replace webtyp.com/print => ../../../webtyp/print
+
+replace webtyp.com/widgetstyle => ../../../webtyp/widgetstyle
+
+replace webtyp.com/view => ../../../webtyp/view
+
+replace webtyp.com/layout => ../../../webtyp/layout

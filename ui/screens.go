@@ -81,6 +81,8 @@ func Screens(d view.BrowserDeps, steps Steps) []view.Screen {
 
 	voucherRenderer := d.Documents.Require(document.PrintOnly, document.Roll80mm)
 	deskView := NewDeskView(caller, zone, ids, steps, d.Notices, voucherRenderer)
+	// El membrete del centro llega desde la base después del primer dibujo: el comprobante se vuelve a dibujar con él.
+	d.Documents.OnLetterheadChange(deskView.renderVoucher)
 	bookingScreen := view.Screen{
 		ID:            ID,
 		Label:         lang.Text(NavLabel),

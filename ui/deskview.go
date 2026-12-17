@@ -7,8 +7,8 @@ import (
 	"webtyp.com/components/selectsearch"
 	"webtyp.com/components/tapinfotip"
 	"webtyp.com/crud"
-	. "webtyp.com/dom"
 	"webtyp.com/document"
+	. "webtyp.com/dom"
 	"webtyp.com/events"
 	"webtyp.com/fmt"
 	. "webtyp.com/html"
@@ -45,41 +45,41 @@ const (
 	PartDeskSubtle      = widget.Part("subtle")
 	PartDeskOpenForm    = widget.Part("openform")
 
-	PartAsideTabs       = widget.Part("tabs")
-	PartAsideTab        = widget.Part("tab")
-	PartAsideBadge      = widget.Part("badge")
-	PartAsidePane       = widget.Part("pane")
-	PartAsideFilters    = widget.Part("filters")
-	PartAsideFilterTop  = widget.Part("filter-top")
-	PartAsideSpecChips  = widget.Part("spec-chips")
-	PartAsideSpecChip   = widget.Part("spec-chip")
-	PartAsideClearLink  = widget.Part("clear-link")
-	PartAsideCoopGrid   = widget.Part("coop-grid")
-	PartAsideAgenda     = widget.Part("agenda")
-	PartAsideCalendar   = widget.Part("calendar")
-	PartAsideSlotsCol   = widget.Part("slots-col")
-	PartAsideSlotsHead  = widget.Part("slots-head")
-	PartAsideSlotsList  = widget.Part("slots-list")
-	PartAsideSlotRow    = widget.Part("slot-row")
-	PartAsideSlotFree   = widget.Part("slot-free")
-	PartAsideSlotTime   = widget.Part("slot-time")
-	PartAsideSlotBody   = widget.Part("slot-body")
-	PartAsideSlotName   = widget.Part("slot-name")
+	PartAsideTabs        = widget.Part("tabs")
+	PartAsideTab         = widget.Part("tab")
+	PartAsideBadge       = widget.Part("badge")
+	PartAsidePane        = widget.Part("pane")
+	PartAsideFilters     = widget.Part("filters")
+	PartAsideFilterTop   = widget.Part("filter-top")
+	PartAsideSpecChips   = widget.Part("spec-chips")
+	PartAsideSpecChip    = widget.Part("spec-chip")
+	PartAsideClearLink   = widget.Part("clear-link")
+	PartAsideCoopGrid    = widget.Part("coop-grid")
+	PartAsideAgenda      = widget.Part("agenda")
+	PartAsideCalendar    = widget.Part("calendar")
+	PartAsideSlotsCol    = widget.Part("slots-col")
+	PartAsideSlotsHead   = widget.Part("slots-head")
+	PartAsideSlotsList   = widget.Part("slots-list")
+	PartAsideSlotRow     = widget.Part("slot-row")
+	PartAsideSlotFree    = widget.Part("slot-free")
+	PartAsideSlotTime    = widget.Part("slot-time")
+	PartAsideSlotBody    = widget.Part("slot-body")
+	PartAsideSlotName    = widget.Part("slot-name")
 	PartAsideSlotMeta    = widget.Part("slot-meta")
 	PartAsideServiceLine = widget.Part("service-line")
-	PartAsideSlotTags   = widget.Part("slot-tags")
-	PartAsideTag        = widget.Part("tag")
-	PartAsideTagOk      = widget.Part("tag-ok")
-	PartAsideTagWarn    = widget.Part("tag-warn")
-	PartAsideTagDanger  = widget.Part("tag-danger")
-	PartAsideTagDone    = widget.Part("tag-done")
-	PartAsideHistBar    = widget.Part("hist-bar")
-	PartAsideHistList   = widget.Part("hist-list")
-	PartAsideHistRow    = widget.Part("hist-row")
-	PartAsideHistTop    = widget.Part("hist-top")
-	PartAsideHistFoot   = widget.Part("hist-foot")
-	PartAsideHistCTA    = widget.Part("hist-cta")
-	PartAsideEmpty      = widget.Part("empty")
+	PartAsideSlotTags    = widget.Part("slot-tags")
+	PartAsideTag         = widget.Part("tag")
+	PartAsideTagOk       = widget.Part("tag-ok")
+	PartAsideTagWarn     = widget.Part("tag-warn")
+	PartAsideTagDanger   = widget.Part("tag-danger")
+	PartAsideTagDone     = widget.Part("tag-done")
+	PartAsideHistBar     = widget.Part("hist-bar")
+	PartAsideHistList    = widget.Part("hist-list")
+	PartAsideHistRow     = widget.Part("hist-row")
+	PartAsideHistTop     = widget.Part("hist-top")
+	PartAsideHistFoot    = widget.Part("hist-foot")
+	PartAsideHistCTA     = widget.Part("hist-cta")
+	PartAsideEmpty       = widget.Part("empty")
 )
 
 var (
@@ -101,82 +101,82 @@ var (
 	clsDeskSubtle      = NameDeskView.Class(PartDeskSubtle)
 	clsDeskOpenForm    = NameDeskView.Class(PartDeskOpenForm)
 
-	clsAsideRoot      = NameDeskAside.Root()
-	clsAsideTabs      = NameDeskAside.Class(PartAsideTabs)
-	clsAsideTab       = NameDeskAside.Class(PartAsideTab)
-	clsAsideBadge     = NameDeskAside.Class(PartAsideBadge)
-	clsAsidePane      = NameDeskAside.Class(PartAsidePane)
-	clsAsideFilters   = NameDeskAside.Class(PartAsideFilters)
-	clsAsideFilterTop = NameDeskAside.Class(PartAsideFilterTop)
-	clsAsideSpecChips = NameDeskAside.Class(PartAsideSpecChips)
-	clsAsideSpecChip  = NameDeskAside.Class(PartAsideSpecChip)
-	clsAsideClearLink = NameDeskAside.Class(PartAsideClearLink)
-	clsAsideCoopGrid  = NameDeskAside.Class(PartAsideCoopGrid)
-	clsAsideAgenda    = NameDeskAside.Class(PartAsideAgenda)
-	clsAsideCalendar  = NameDeskAside.Class(PartAsideCalendar)
-	clsAsideSlotsCol  = NameDeskAside.Class(PartAsideSlotsCol)
-	clsAsideSlotsHead = NameDeskAside.Class(PartAsideSlotsHead)
-	clsAsideSlotsList = NameDeskAside.Class(PartAsideSlotsList)
-	clsAsideSlotRow   = NameDeskAside.Class(PartAsideSlotRow)
-	clsAsideSlotFree  = NameDeskAside.Class(PartAsideSlotFree)
-	clsAsideSlotTime  = NameDeskAside.Class(PartAsideSlotTime)
-	clsAsideSlotBody  = NameDeskAside.Class(PartAsideSlotBody)
-	clsAsideSlotName  = NameDeskAside.Class(PartAsideSlotName)
+	clsAsideRoot        = NameDeskAside.Root()
+	clsAsideTabs        = NameDeskAside.Class(PartAsideTabs)
+	clsAsideTab         = NameDeskAside.Class(PartAsideTab)
+	clsAsideBadge       = NameDeskAside.Class(PartAsideBadge)
+	clsAsidePane        = NameDeskAside.Class(PartAsidePane)
+	clsAsideFilters     = NameDeskAside.Class(PartAsideFilters)
+	clsAsideFilterTop   = NameDeskAside.Class(PartAsideFilterTop)
+	clsAsideSpecChips   = NameDeskAside.Class(PartAsideSpecChips)
+	clsAsideSpecChip    = NameDeskAside.Class(PartAsideSpecChip)
+	clsAsideClearLink   = NameDeskAside.Class(PartAsideClearLink)
+	clsAsideCoopGrid    = NameDeskAside.Class(PartAsideCoopGrid)
+	clsAsideAgenda      = NameDeskAside.Class(PartAsideAgenda)
+	clsAsideCalendar    = NameDeskAside.Class(PartAsideCalendar)
+	clsAsideSlotsCol    = NameDeskAside.Class(PartAsideSlotsCol)
+	clsAsideSlotsHead   = NameDeskAside.Class(PartAsideSlotsHead)
+	clsAsideSlotsList   = NameDeskAside.Class(PartAsideSlotsList)
+	clsAsideSlotRow     = NameDeskAside.Class(PartAsideSlotRow)
+	clsAsideSlotFree    = NameDeskAside.Class(PartAsideSlotFree)
+	clsAsideSlotTime    = NameDeskAside.Class(PartAsideSlotTime)
+	clsAsideSlotBody    = NameDeskAside.Class(PartAsideSlotBody)
+	clsAsideSlotName    = NameDeskAside.Class(PartAsideSlotName)
 	clsAsideSlotMeta    = NameDeskAside.Class(PartAsideSlotMeta)
 	clsAsideServiceLine = NameDeskAside.Class(PartAsideServiceLine)
-	clsAsideSlotTags  = NameDeskAside.Class(PartAsideSlotTags)
-	clsAsideTag       = NameDeskAside.Class(PartAsideTag)
-	clsAsideTagOk     = NameDeskAside.Class(PartAsideTagOk)
-	clsAsideTagWarn   = NameDeskAside.Class(PartAsideTagWarn)
-	clsAsideTagDanger = NameDeskAside.Class(PartAsideTagDanger)
-	clsAsideTagDone   = NameDeskAside.Class(PartAsideTagDone)
-	clsAsideHistBar   = NameDeskAside.Class(PartAsideHistBar)
-	clsAsideHistList  = NameDeskAside.Class(PartAsideHistList)
-	clsAsideHistRow   = NameDeskAside.Class(PartAsideHistRow)
-	clsAsideHistTop   = NameDeskAside.Class(PartAsideHistTop)
-	clsAsideHistFoot  = NameDeskAside.Class(PartAsideHistFoot)
-	clsAsideHistCTA   = NameDeskAside.Class(PartAsideHistCTA)
-	clsAsideEmpty     = NameDeskAside.Class(PartAsideEmpty)
+	clsAsideSlotTags    = NameDeskAside.Class(PartAsideSlotTags)
+	clsAsideTag         = NameDeskAside.Class(PartAsideTag)
+	clsAsideTagOk       = NameDeskAside.Class(PartAsideTagOk)
+	clsAsideTagWarn     = NameDeskAside.Class(PartAsideTagWarn)
+	clsAsideTagDanger   = NameDeskAside.Class(PartAsideTagDanger)
+	clsAsideTagDone     = NameDeskAside.Class(PartAsideTagDone)
+	clsAsideHistBar     = NameDeskAside.Class(PartAsideHistBar)
+	clsAsideHistList    = NameDeskAside.Class(PartAsideHistList)
+	clsAsideHistRow     = NameDeskAside.Class(PartAsideHistRow)
+	clsAsideHistTop     = NameDeskAside.Class(PartAsideHistTop)
+	clsAsideHistFoot    = NameDeskAside.Class(PartAsideHistFoot)
+	clsAsideHistCTA     = NameDeskAside.Class(PartAsideHistCTA)
+	clsAsideEmpty       = NameDeskAside.Class(PartAsideEmpty)
 )
 
 const (
 	deskTabAgenda  = "agenda"
 	deskTabHistory = "history"
 
-	textDeskVoucher        lang.Text = "Voucher"
-	textDeskHistory        lang.Text = "History"
-	textDeskAll            lang.Text = "All"
-	textDeskClearFilters   lang.Text = "Clear filters"
-	textDeskAllServices    lang.Text = "All services…"
-	textDeskAllStaff       lang.Text = "All professionals…"
-	textDeskNewPatient     lang.Text = "+ New"
-	textDeskInternalNote   lang.Text = "Internal note"
-	textDeskInternalHelp   lang.Text = "Only visible to clinic staff. Never printed on the voucher or emailed to the patient."
-	textDeskCondition      lang.Text = "Condition"
-	textDeskCondPending    lang.Text = "Pending"
-	textDeskCondConfirmed  lang.Text = "Confirmed at desk"
-	textDeskCondCompleted  lang.Text = "Attended"
-	textDeskSave           lang.Text = "Save reservation"
-	textDeskSaveChanges    lang.Text = "Save changes"
-	textDeskSaved          lang.Text = "Reservation saved"
-	textDeskCashier        lang.Text = "Cashier"
-	textDeskCashierHelp    lang.Text = "Sends the payment notice to the Cashier module automatically on save. Disabled if Cashier is not enabled or already paid."
-	textDeskPrint          lang.Text = "Print"
-	textDeskEmail          lang.Text = "Email"
-	textDeskEmailHelp      lang.Text = "Sends the voucher and preparation instructions to the patient's email on save. Disabled when the patient has no email."
-	textDeskOverbookBtn    lang.Text = "+ Overbook"
-	textDeskClear          lang.Text = "Clear"
-	textDeskAvailable      lang.Text = "Available"
-	textDeskOnlineTag      lang.Text = "Online"
-	textDeskPaidTag        lang.Text = "Paid"
-	textDeskOverbookedTag  lang.Text = "Overbooking"
-	textDeskBookAgain      lang.Text = "Book again →"
-	textDeskNoHistory      lang.Text = "Select a patient to view their reservation history"
-	textDeskHistoryEmpty   lang.Text = "No reservations found for this patient"
-	textDeskNoDaySlots     lang.Text = "No reservations or free slots for this date"
-	textDeskSelectPatient  lang.Text = "Select a patient and a time slot first"
-	textDeskBackToVoucher  lang.Text = "Back"
-	textDeskClinicAllDay   lang.Text = "All clinic reservations"
+	textDeskVoucher       lang.Text = "Voucher"
+	textDeskHistory       lang.Text = "History"
+	textDeskAll           lang.Text = "All"
+	textDeskClearFilters  lang.Text = "Clear filters"
+	textDeskAllServices   lang.Text = "All services…"
+	textDeskAllStaff      lang.Text = "All professionals…"
+	textDeskNewPatient    lang.Text = "+ New"
+	textDeskInternalNote  lang.Text = "Internal note"
+	textDeskInternalHelp  lang.Text = "Only visible to clinic staff. Never printed on the voucher or emailed to the patient."
+	textDeskCondition     lang.Text = "Condition"
+	textDeskCondPending   lang.Text = "Pending"
+	textDeskCondConfirmed lang.Text = "Confirmed at desk"
+	textDeskCondCompleted lang.Text = "Attended"
+	textDeskSave          lang.Text = "Save reservation"
+	textDeskSaveChanges   lang.Text = "Save changes"
+	textDeskSaved         lang.Text = "Reservation saved"
+	textDeskCashier       lang.Text = "Cashier"
+	textDeskCashierHelp   lang.Text = "Sends the payment notice to the Cashier module automatically on save. Disabled if Cashier is not enabled or already paid."
+	textDeskPrint         lang.Text = "Print"
+	textDeskEmail         lang.Text = "Email"
+	textDeskEmailHelp     lang.Text = "Sends the voucher and preparation instructions to the patient's email on save. Disabled when the patient has no email."
+	textDeskOverbookBtn   lang.Text = "+ Overbook"
+	textDeskClear         lang.Text = "Clear"
+	textDeskAvailable     lang.Text = "Available"
+	textDeskOnlineTag     lang.Text = "Online"
+	textDeskPaidTag       lang.Text = "Paid"
+	textDeskOverbookedTag lang.Text = "Overbooking"
+	textDeskBookAgain     lang.Text = "Book again →"
+	textDeskNoHistory     lang.Text = "Select a patient to view their reservation history"
+	textDeskHistoryEmpty  lang.Text = "No reservations found for this patient"
+	textDeskNoDaySlots    lang.Text = "No reservations or free slots for this date"
+	textDeskSelectPatient lang.Text = "Select a patient and a time slot first"
+	textDeskBackToVoucher lang.Text = "Back"
+	textDeskClinicAllDay  lang.Text = "All clinic reservations"
 )
 
 // DeskView es la pantalla única de recepción (v3):
@@ -193,7 +193,7 @@ type DeskView struct {
 	steps    Steps
 	notices  events.Subscriber
 	notifier view.Notifier
-	aside   *DeskAside
+	aside    *DeskAside
 
 	// Estado de catálogos y filtros cooperativos
 	offers        []ab.BookableService
@@ -346,12 +346,13 @@ func NewDeskView(caller router.Caller, zone time.Zone, ids model.IDGenerator, st
 	return v
 }
 
-// SecondaryCard devuelve la tarjeta derecha del panel único con reparto 50/50 (view.SplitHalf):
+// SecondaryCard devuelve la tarjeta derecha del panel único con reparto 1/3 - 2/3 (view.SplitOneThird):
+// el paciente ocupa un tercio y la agenda los dos tercios restantes,
 // agenda directa sin pestañas arriba (columna de filtros+calendario | columna de reservas).
 func (v *DeskView) SecondaryCard() view.SecondaryCard {
 	return view.SecondaryCard{
 		List:  v.aside,
-		Split: view.SplitHalf,
+		Split: view.SplitOneThird,
 	}
 }
 
@@ -1318,10 +1319,12 @@ func (v *DeskView) bookAgainFromHistory(r ab.PatientReservation) {
 
 func (v *DeskView) currentVoucherData() VoucherData {
 	d := VoucherData{
-		PatientName: v.patientName,
-		PatientDoc:  v.patientDoc,
-		DateLabel:   formatDateHuman(v.selectedDay),
-		StatusLabel: reservationStatusLabel(v.condition.Get()),
+		PatientName:  v.patientName,
+		PatientDoc:   v.patientDoc,
+		PatientPhone: v.patientPhone,
+		PatientEmail: v.patientEmail,
+		DateLabel:    formatDateHuman(v.selectedDay),
+		StatusLabel:  reservationStatusLabel(v.condition.Get()),
 	}
 	if v.slotUTC > 0 {
 		d.DateLabel = formatDateHuman(v.zone.Date(v.slotUTC))

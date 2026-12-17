@@ -3,79 +3,113 @@ package ui
 import (
 	"webtyp.com/document"
 	"webtyp.com/fmt"
+	"webtyp.com/lang"
 	"webtyp.com/time"
+)
+
+// Textos del comprobante (claves en inglés; su traducción en lang.json).
+const (
+	textVoucherTitle       lang.Text = "Appointment voucher"
+	textVoucherContact     lang.Text = "Contact"
+	textVoucherService     lang.Text = "Service"
+	textVoucherStatus      lang.Text = "Status"
+	textVoucherPreparation lang.Text = "Preparation instructions"
+	textVoucherDefaultPrep lang.Text = "Arrive 10 minutes early with your identity card."
 )
 
 // VoucherData reúne los datos públicos de la reserva para armar el comprobante en vivo.
 // Nunca incluye la observación interna de recepción (D9).
+//
+//	doc := VoucherData{PatientName: "Ana Rojas", ServiceName: "Ecografía"}.Document()
 type VoucherData struct {
-	PatientName string
-	PatientDoc  string
-	DateLabel   string
-	TimeLabel   string
-	ServiceName string
-	DurationMin int64
-	PriceLabel  string
-	StaffName   string
-	Specialty   string
-	StatusLabel string
-	Preparation string
+	PatientName  string
+	PatientDoc   string
+	PatientPhone string
+	PatientEmail string
+	DateLabel    string
+	TimeLabel    string
+	ServiceName  string
+	DurationMin  int64
+	PriceLabel   string
+	StaffName    string
+	Specialty    string
+	StatusLabel  string
+	Preparation  string
 }
 
-var voucherCols = []document.TableCol{{Width: "36%"}, {Width: "64%"}}
+// emptyValue se muestra cuando aún no hay dato (paciente sin elegir, hora sin elegir).
+const emptyValue = "—"
+
+// joinDot une las partes no vacías con « · ».
+func joinDot(parts ...string) string {
+	out := ""
+	for _, p := range parts {
+		if p == "" {
+			continue
+		}
+		if out != "" {
+			out += " · "
+		}
+		out += p
+	}
+	return out
+}
 
 // Document describe el comprobante de reserva de recepción en papel de rollo 80 mm (solo impresión).
+// En pantalla ocupa todo el visor; impreso sale en negro, apto para impresora térmica.
+//
+//	renderer.Render(VoucherData{PatientName: "Ana Rojas"}.Document(), mostrar)
 func (d VoucherData) Document() *document.Doc {
 	val := func(s string) string {
 		if s == "" {
-			return "—"
+			return emptyValue
 		}
 		return s
 	}
+	label := func(t lang.Text) string { return lang.Translate(t).String() }
+
 	patient := val(d.PatientName)
 	if d.PatientDoc != "" {
 		patient += " (" + d.PatientDoc + ")"
 	}
-	when := val(d.DateLabel)
-	if d.TimeLabel != "" {
-		when += " · " + d.TimeLabel
-	}
-	svc := val(d.ServiceName)
-	if d.PriceLabel != "" {
-		svc += " · " + d.PriceLabel
+	when := joinDot(d.DateLabel, d.TimeLabel)
+	if when != "" && d.DurationMin > 0 {
+		when += " (" + fmt.Convert(d.DurationMin).String() + " min)"
 	}
 	prof := val(d.StaffName)
 	if d.Specialty != "" {
 		prof += " (" + d.Specialty + ")"
 	}
+	rows := []document.TableRow{
+		{Cells: []document.TableCell{{Text: label(textPatient), Bold: true}, {Text: patient}}},
+	}
+	if contact := joinDot(d.PatientPhone, d.PatientEmail); contact != "" {
+		rows = append(rows, document.TableRow{Cells: []document.TableCell{{Text: label(textVoucherContact), Bold: true}, {Text: contact}}})
+	}
+	rows = append(rows,
+		document.TableRow{Cells: []document.TableCell{{Text: label(textDateAndTime), Bold: true}, {Text: val(when)}}},
+		document.TableRow{Cells: []document.TableCell{{Text: label(textVoucherService), Bold: true}, {Text: val(joinDot(d.ServiceName, d.PriceLabel))}}},
+		document.TableRow{Cells: []document.TableCell{{Text: label(textProfessional), Bold: true}, {Text: prof}}},
+		document.TableRow{Cells: []document.TableCell{{Text: label(textVoucherStatus), Bold: true}, {Text: val(d.StatusLabel)}}},
+	)
+	prepTitle := label(textVoucherPreparation)
+	if d.ServiceName != "" {
+		prepTitle += " (" + d.ServiceName + ")"
+	}
 	prep := d.Preparation
 	if prep == "" {
-		prep = "Presentarse 10 minutos antes con su cédula de identidad."
+		prep = label(textVoucherDefaultPrep)
 	}
 	return &document.Doc{
 		Keeps: document.PrintOnly,
 		Paper: document.Roll80mm,
 		Blocks: []document.Block{
-			{Kind: document.BlockKindH1, Text: "COMPROBANTE DE RESERVA", Align: document.AlignCenter},
+			{Kind: document.BlockKindH1, Text: label(textVoucherTitle), Align: document.AlignCenter},
+			{Kind: document.BlockKindTable, Rows: rows},
 			{Kind: document.BlockKindSeparator},
-			{Kind: document.BlockKindText, Text: when, Bold: true, Align: document.AlignCenter},
-			{Kind: document.BlockKindSeparator},
-			{
-				Kind: document.BlockKindTable,
-				Cols: voucherCols,
-				Rows: []document.TableRow{
-					{Cells: []document.TableCell{{Text: "PACIENTE:", Bold: true}, {Text: patient}}},
-					{Cells: []document.TableCell{{Text: "SERVICIO:", Bold: true}, {Text: svc}}},
-					{Cells: []document.TableCell{{Text: "PROFESIONAL:", Bold: true}, {Text: prof}}},
-					{Cells: []document.TableCell{{Text: "ESTADO:", Bold: true}, {Text: val(d.StatusLabel)}}},
-				},
-			},
-			{Kind: document.BlockKindSeparator},
-			{Kind: document.BlockKindText, Text: "INDICACIONES:", Bold: true},
+			{Kind: document.BlockKindH3, Text: prepTitle},
 			{Kind: document.BlockKindText, Text: prep},
-			{Kind: document.BlockKindSeparator},
 		},
-		FooterCenter: "Gracias por su preferencia",
 	}
 }
 

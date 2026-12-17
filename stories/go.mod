@@ -90,3 +90,15 @@ require (
 	webtyp.com/webauthn v0.1.35 // indirect
 	webtyp.com/widgetstyle v0.0.10 // indirect
 )
+
+replace webtyp.com/document => ../../../../webtyp/document
+
+replace webtyp.com/printhtml => ../../../../webtyp/printhtml
+
+replace webtyp.com/components => ../../../../webtyp/components
+
+replace webtyp.com/dom => ../../../../webtyp/dom
+
+replace webtyp.com/print => ../../../../webtyp/print
+
+replace webtyp.com/widgetstyle => ../../../../webtyp/widgetstyle

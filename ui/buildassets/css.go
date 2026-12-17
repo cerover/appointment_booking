@@ -78,7 +78,7 @@ func deskViewCSS() *css.Stylesheet {
 	return widgetstyle.For(&ui.DeskView{}).
 		Root(widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Fill()).
 		Part(ui.PartDeskBody, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Fill()).
-		Part(ui.PartDeskTopBar, widgetstyle.Row(widgetstyle.Space2), widgetstyle.DividerBelow(), widgetstyle.KeepSize()).
+		Part(ui.PartDeskTopBar, widgetstyle.Row(widgetstyle.Space2), widgetstyle.KeepSize()).
 		Part(ui.PartDeskPatientBar, widgetstyle.Row(widgetstyle.Space2), widgetstyle.Grow()).
 		Part(ui.PartDeskPatientChip, widgetstyle.Row(widgetstyle.Space2), widgetstyle.Grow(), widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd)).
 		Part(ui.PartDeskPatientBtn, widgetstyle.Button(widgetstyle.Subtle)).
