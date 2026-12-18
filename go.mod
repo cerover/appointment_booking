@@ -14,10 +14,10 @@ require (
 	webtyp.com/events v0.1.23
 	webtyp.com/fmt v1.0.5
 	webtyp.com/form v0.4.98
-	webtyp.com/html v0.0.36
+	webtyp.com/html v0.0.42
 	webtyp.com/input v0.2.20
 	webtyp.com/lang v0.1.25
-	webtyp.com/layout v0.3.198
+	webtyp.com/layout v0.3.199
 	webtyp.com/model v0.2.37
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/orm v0.12.78
