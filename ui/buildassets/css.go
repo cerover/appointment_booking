@@ -2,6 +2,7 @@ package buildassets
 
 import (
 	"github.com/veltylabs/appointment_booking/ui"
+	"webtyp.com/components/crudfooter"
 	crudfooterbuildassets "webtyp.com/components/crudfooter/buildassets"
 	listselectbuildassets "webtyp.com/components/listselect/buildassets"
 	"webtyp.com/css"
@@ -120,10 +121,10 @@ func deskAsideCSS() *css.Stylesheet {
 		Part(ui.PartAsideCalendar, widgetstyle.Stack(widgetstyle.Space1), widgetstyle.Width(widgetstyle.Compact), widgetstyle.KeepSize(), widgetstyle.Fill(), widgetstyle.Scroll()).
 		Part(ui.PartAsideSlotsCol, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Fill(), widgetstyle.Grow()).
 		Part(ui.PartAsideSlotsHead, widgetstyle.FontSize(widgetstyle.TextSm), widgetstyle.FontWeight(widgetstyle.WeightBold), widgetstyle.KeepSize(), widgetstyle.CenterContent()).
-		Part(ui.PartAsideSlotsList, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Scroll(), widgetstyle.ScrollCue()).
+		Part(ui.PartAsideSlotsList, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Grow(), widgetstyle.Scroll()).
 		Part(ui.PartAsideSlotRow, widgetstyle.Anchor(), widgetstyle.Row(widgetstyle.Space2), widgetstyle.OneLine(), widgetstyle.As(widgetstyle.Inset), widgetstyle.Interactive(widgetstyle.Inset), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd)).
 		When(widget.Selected, ui.PartAsideSlotRow, widgetstyle.As(widgetstyle.Accent)).
-		Part(ui.PartAsideSlotFree, widgetstyle.Row(widgetstyle.Space2), widgetstyle.OneLine(), widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd)).
+		Part(ui.PartAsideSlotFree, widgetstyle.Row(widgetstyle.Space2), widgetstyle.OneLine(), widgetstyle.As(widgetstyle.Field), widgetstyle.Interactive(widgetstyle.Field), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd)).
 		When(widget.Selected, ui.PartAsideSlotFree, widgetstyle.As(widgetstyle.Accent)).
 		Part(ui.PartAsideSlotTime, widgetstyle.FontWeight(widgetstyle.WeightBold)).
 		Part(ui.PartAsideSlotBody, widgetstyle.Stack(widgetstyle.SpaceNone), widgetstyle.Grow(), widgetstyle.TextStart()).
@@ -142,11 +143,12 @@ func deskAsideCSS() *css.Stylesheet {
 		Part(ui.PartAsideHistFoot, widgetstyle.Row(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs)).
 		Part(ui.PartAsideHistCTA, widgetstyle.FontWeight(widgetstyle.WeightBold)).
 		Part(ui.PartAsideEmpty, widgetstyle.FontSize(widgetstyle.TextSm)).
-		Part(ui.PartAsideMoveBar, widgetstyle.Row(widgetstyle.Space2), widgetstyle.KeepSize()).
-		Part(ui.PartAsideMoveHint, widgetstyle.FontSize(widgetstyle.TextSm), widgetstyle.Grow())
+		Part(ui.PartAsideInfo, widgetstyle.IconBox(widgetstyle.IconMd), widgetstyle.KeepSize())
 	// El pie es el de crudview (crudfooter): una sola receta para el pie de toda pantalla de registros.
 	crudfooterbuildassets.Apply(s)
 	crudfooterbuildassets.ApplySave(s)
+	// Dentro de la columna el pie conserva su alto y la lista de horas se queda con el resto.
+	s.Part(crudfooter.PartFooter, widgetstyle.KeepSize())
 	// La casilla y el contador «k / N» de los modos de selección: el mismo recorte que usa la lista de servicios.
 	listselectbuildassets.ApplyRow(s, ui.PartAsideSlotRow)
 	listselectbuildassets.ApplyHeader(s)

@@ -509,10 +509,11 @@ func (a *DeskAside) Render() *Element {
 		Child(
 			Div().Set(clsAsideAgenda.AsAttr()).Child(
 				Div().Set(clsAsideSlotsCol.AsAttr()).Child(
-					Div().Set(clsAsideSlotsHead.AsAttr()).BindText(v.slotsHead),
-					Div().Set(clsAsideMoveBar.AsAttr()).BindChildren(v.move.bar),
+					Show(DeriveBool(func() bool { return v.slotsHead.Get() != "" }), func() *Element {
+						return Div().Set(clsAsideSlotsHead.AsAttr()).BindText(v.slotsHead)
+					}),
 					Show(v.move.header, func() *Element {
-						return listselect.Header(&v.move.mode, v.markableIDs, NameDeskAside)
+						return listselect.HeaderWithLead(&v.move.mode, v.markableIDs, NameDeskAside, v.infoButton())
 					}),
 					Div().Set(clsAsideSlotsList.AsAttr()).BindChildren(v.slotsList),
 					v.footer(),
@@ -1022,13 +1023,9 @@ func (v *DeskView) rebuildDayView() {
 		return
 	}
 	v.syncFooter()
-	dayLabel := formatDateHuman(v.selectedDay)
+	// El título del día no se repite aquí: el calendario y los filtros ya dicen el día, el profesional y el servicio.
+	v.slotsHead.Set("")
 	offer, hasOffer := v.currentOffer()
-	if hasOffer {
-		v.slotsHead.Set(dayLabel + " · " + input.FormatName(offer.StaffName) + " · " + offer.ServiceName)
-	} else {
-		v.slotsHead.Set(dayLabel + " · " + lang.Translate(textDeskClinicAllDay).String())
-	}
 
 	// Línea de tiempo cronológica estricta: fusiona reservas tomadas y horas libres por timestamp ascendente
 	// para que al guardar una hora nunca salte de posición en el listado.

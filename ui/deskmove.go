@@ -9,6 +9,7 @@ import (
 	. "webtyp.com/dom"
 	"webtyp.com/fmt"
 	. "webtyp.com/html"
+	"webtyp.com/icons/circleinfo"
 	"webtyp.com/input"
 	"webtyp.com/lang"
 	"webtyp.com/model"
@@ -17,28 +18,28 @@ import (
 	"webtyp.com/widget"
 )
 
-// Partes de la indicación que va sobre la lista de horas (el pie son las partes de crudfooter).
-const (
-	PartAsideMoveBar  = widget.Part("move-bar")
-	PartAsideMoveHint = widget.Part("move-hint")
-)
+// PartAsideInfo es la (i) del contador: dice qué hacer según el estado, sin ocupar una línea propia.
+const PartAsideInfo = widget.Part("info")
 
-var (
-	clsAsideMoveBar  = NameDeskAside.Class(PartAsideMoveBar)
-	clsAsideMoveHint = NameDeskAside.Class(PartAsideMoveHint)
-)
+var clsAsideInfo = NameDeskAside.Class(PartAsideInfo)
 
 const (
-	textMoveEnter    lang.Text = "Select reservations to change their day"
-	textMoveHint     lang.Text = "Pick the new day in the calendar"
-	textMoveTo       lang.Text = "Move to"
-	textMoveConfirm  lang.Text = "Confirm the new days and times"
-	textMovePickTime lang.Text = "Pick another time"
-	textMoveDone     lang.Text = "Reservations moved"
-	textCancelEnter  lang.Text = "Select reservations to cancel"
-	textCancelMarked lang.Text = "Cancel the marked reservations"
-	textCancelDone   lang.Text = "Reservations cancelled"
-	textFooterUndo   lang.Text = "Leave without changes"
+	textMoveEnter     lang.Text = "Select reservations to change their day"
+	textMoveHint      lang.Text = "Pick the new day in the calendar"
+	textMoveTo        lang.Text = "Move to"
+	textMoveConfirm   lang.Text = "Confirm the new days and times"
+	textMovePickTime  lang.Text = "Pick another time"
+	textMoveDone      lang.Text = "Reservations moved"
+	textCancelEnter   lang.Text = "Select reservations to cancel"
+	textCancelMarked  lang.Text = "Cancel the marked reservations"
+	textCancelDone    lang.Text = "Reservations cancelled"
+	textPickFreeTime  lang.Text = "Pick a free time to start a reservation"
+	textDiscardNew    lang.Text = "Discard the new reservation"
+	textCloseRes      lang.Text = "Close the reservation without saving"
+	textCancelThis    lang.Text = "Cancel this reservation"
+	textNothingCancel lang.Text = "Nothing to cancel yet"
+	textLeaveCancel   lang.Text = "Leave without cancelling"
+	textLeaveMove     lang.Text = "Leave without changing the day"
 )
 
 // moveStage es el paso del traslado: sin propuesta o revisando la propuesta. Elegir el día de destino no es un paso
@@ -59,9 +60,10 @@ type deskMove struct {
 	ids     []string // reservas elegidas, fijadas al pedir la propuesta
 	day     string   // día de destino
 	items   []ab.ReservationMoveItem
-	editing string       // reserva cuya hora se está eligiendo de nuevo
-	bar     *SignalNodes // la indicación de arriba
-	header  *SignalBool  // el contador «k / N» se ve al elegir, no al revisar la propuesta
+	editing string        // reserva cuya hora se está eligiendo de nuevo
+	hint    lang.Text     // qué hacer ahora; lo dice la (i) del contador
+	hintTip *SignalString // la misma frase, para pasar el cursor
+	header  *SignalBool   // el contador «k / N» se ve al elegir, no al revisar la propuesta
 
 	// Señales del pie (crudfooter): el modo y lo que cada botón necesita saber.
 	kind                                                             *SignalString
@@ -71,7 +73,7 @@ type deskMove struct {
 
 func (v *DeskView) initMove() {
 	m := &v.move
-	m.bar = NewNodes()
+	m.hintTip = NewString("")
 	m.header = NewBool(false)
 	m.kind = NewString(crudfooter.ModeNormal)
 	m.composing, m.open, m.hasRows, m.hasMulti = NewBool(false), NewBool(false), NewBool(false), NewBool(false)
@@ -147,7 +149,7 @@ func (v *DeskView) readyCount() int {
 // traduce el estado del mesón a las señales de crudfooter.
 func (v *DeskView) syncFooter() {
 	m := &v.move
-	if m.bar == nil {
+	if m.hintTip == nil {
 		return
 	}
 	kind := m.kind.Get()
@@ -162,18 +164,23 @@ func (v *DeskView) syncFooter() {
 	m.saveOn.Set(v.reservationOpen() && kind == crudfooter.ModeNormal)
 	m.header.Set(m.mode.On().Get() && m.stage != moveReview)
 
-	var hint []*Element
-	say := func(t lang.Text) {
-		hint = []*Element{Span().Set(clsAsideMoveHint.AsAttr()).Key("hint").Text(lang.Translate(t).String())}
-	}
+	var hint lang.Text
+	say := func(t lang.Text) { hint = t }
 	tr := func(s *SignalString, t lang.Text) { s.Set(lang.Translate(t).String()) }
+	// Cada botón dice lo que hace AHORA. Los casos: nada abierto, un borrador sobre una hora libre, una reserva
+	// existente abierta, el modo de cancelar y el modo de cambiar de día (sin marcas, con marcas, revisando).
 	switch kind {
 	case crudfooter.ModeDelete:
+		tr(m.tips.Toggle, textLeaveCancel)
 		if m.mode.Count() == 0 {
 			say(textCancelEnter)
+			tr(m.tips.Delete, textCancelEnter)
+		} else {
+			say(textCancelMarked)
+			tr(m.tips.Delete, textCancelMarked)
 		}
-		tr(m.tips.Delete, textCancelMarked)
 	case crudfooter.ModeEdit:
+		tr(m.tips.Toggle, textLeaveMove)
 		switch {
 		case m.stage == moveReview:
 			tr(m.tips.Edit, textMoveConfirm)
@@ -185,16 +192,26 @@ func (v *DeskView) syncFooter() {
 			tr(m.tips.Edit, textMoveHint)
 		}
 	default:
-		tr(m.tips.Delete, textCancelEnter)
-		tr(m.tips.Edit, textMoveEnter)
+		switch {
+		case loaded:
+			tr(m.tips.Toggle, textCloseRes)
+			tr(m.tips.Delete, textCancelThis)
+		case v.slotUTC > 0:
+			tr(m.tips.Toggle, textDiscardNew)
+			tr(m.tips.Delete, textNothingCancel)
+		default:
+			tr(m.tips.Toggle, textPickFreeTime)
+			tr(m.tips.Delete, textCancelEnter)
+			tr(m.tips.Edit, textMoveEnter)
+		}
 	}
-	tr(m.tips.Toggle, textFooterUndo)
 	if loaded {
 		tr(m.tips.Save, textDeskSaveChanges)
 	} else {
 		tr(m.tips.Save, textDeskSave)
 	}
-	m.bar.Set(hint)
+	m.hint = hint
+	m.hintTip.Set(lang.Translate(hint).String())
 }
 
 // setFooterMode entra a un modo de selección o vuelve a la lista normal. Entrar suelta la reserva abierta: el
@@ -443,4 +460,13 @@ func (v *DeskView) confirmMove() {
 		v.endMove()
 		v.reloadAgenda()
 	})
+}
+
+// infoButton es la (i) que va a la izquierda del contador «k / N»: al pasar el cursor o al tocarla dice qué hacer en el
+// estado actual. El aviso va al canal de mensajes del panel, así no tapa la lista.
+func (v *DeskView) infoButton() *Element {
+	return Button().Attr("type", "button").Set(clsAsideInfo.AsAttr()).
+		BindAttr("title", v.move.hintTip).BindAttr("aria-label", v.move.hintTip).
+		Child(circleinfo.Ref.Render(string(clsAsideInfo))).
+		OnClick(func(Event) { v.notifyText(msgtype.Info, v.move.hint) })
 }
