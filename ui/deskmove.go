@@ -122,7 +122,7 @@ func (v *DeskView) footer() *Element {
 		Mode: m.kind, Composing: m.composing, HasRows: m.hasRows, HasMultiRows: m.hasMulti,
 		HasChecked: m.hasChecked, HasEdits: m.hasEdits, SaveOn: m.saveOn,
 		Active: m.open.Get, Loaded: func() string { return v.editingID },
-		CanCreate: false, CanDelete: true, CanBulkEdit: true,
+		CanCreate: false, NoNew: true, CanDelete: true, CanBulkEdit: true,
 		Tips:         &m.tips,
 		SetMode:      v.setFooterMode,
 		Toggle:       v.clearSelection,
