@@ -347,8 +347,9 @@ func NewDeskView(caller router.Caller, zone time.Zone, ids model.IDGenerator, st
 // agenda directa sin pestañas arriba (columna de filtros+calendario | columna de reservas).
 func (v *DeskView) SecondaryCard() view.SecondaryCard {
 	return view.SecondaryCard{
-		List:  v.aside,
-		Split: view.SplitOneThird,
+		List:   v.aside,
+		Footer: &deskMoveFooter{desk: v},
+		Split:  view.SplitOneThird,
 	}
 }
 

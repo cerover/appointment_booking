@@ -6,6 +6,7 @@ import (
 	pencil "webtyp.com/icons/pencil/buildassets"
 	selectall "webtyp.com/icons/selectall/buildassets"
 	trash "webtyp.com/icons/trash/buildassets"
+	undo "webtyp.com/icons/undo/buildassets"
 	"webtyp.com/svg"
 	"webtyp.com/svg/sprite"
 )
@@ -14,7 +15,7 @@ import (
 func IconSvg() *sprite.Sprite {
 	return sprite.NewSprite(
 		// Las marcas de la casilla del modo «cambiar de día» (listselect): calendario, y tacho/lápiz que la casilla también lleva.
-		calendar.Def(), pencil.Def(), trash.Def(), selectall.Def(),
+		calendar.Def(), undo.Def(), pencil.Def(), trash.Def(), selectall.Def(),
 		// Reloj con marca de check: "hora reservada" (Appointment booking).
 		sprite.Define(svg.Icon(ui.ID), "0 0 16 16",
 			sprite.Path("M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm.5 3v4.3l3 1.8-.5.9-3.5-2.1V4z"),

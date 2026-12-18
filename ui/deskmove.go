@@ -8,37 +8,40 @@ import (
 	"webtyp.com/fmt"
 	. "webtyp.com/html"
 	"webtyp.com/icons/calendar"
+	"webtyp.com/icons/undo"
 	"webtyp.com/input"
 	"webtyp.com/lang"
 	"webtyp.com/msgtype"
+	"webtyp.com/svg"
 	"webtyp.com/time"
 	"webtyp.com/widget"
 )
 
 // Partes de la barra de acciones del traslado de reservas (columna de horas del mesón).
 const (
-	PartAsideMoveBar   = widget.Part("move-bar")
-	PartAsideMoveBtn   = widget.Part("move-btn")
-	PartAsideMoveGhost = widget.Part("move-ghost")
-	PartAsideMoveHint  = widget.Part("move-hint")
+	PartAsideMoveBar    = widget.Part("move-bar")
+	PartAsideMoveHint   = widget.Part("move-hint")
+	PartAsideMoveFooter = widget.Part("move-footer")
+	PartAsideMoveAction = widget.Part("move-action")
+	PartAsideMoveIcon   = widget.Part("move-icon")
 )
 
 var (
-	clsAsideMoveBar   = NameDeskAside.Class(PartAsideMoveBar)
-	clsAsideMoveBtn   = NameDeskAside.Class(PartAsideMoveBtn)
-	clsAsideMoveGhost = NameDeskAside.Class(PartAsideMoveGhost)
-	clsAsideMoveHint  = NameDeskAside.Class(PartAsideMoveHint)
+	clsAsideMoveBar    = NameDeskAside.Class(PartAsideMoveBar)
+	clsAsideMoveHint   = NameDeskAside.Class(PartAsideMoveHint)
+	clsAsideMoveFooter = NameDeskAside.Class(PartAsideMoveFooter)
+	clsAsideMoveAction = NameDeskAside.Class(PartAsideMoveAction)
+	clsAsideMoveIcon   = NameDeskAside.Class(PartAsideMoveIcon)
 )
 
 const (
-	textMoveEnter     lang.Text = "Change day"
-	textMoveConflicts lang.Text = "No longer fit"
-	textMoveAbsent    lang.Text = "Professional absent"
-	textMoveHint      lang.Text = "Pick the new day in the calendar"
-	textMoveTo        lang.Text = "Move to"
-	textMoveConfirm   lang.Text = "Confirm change"
-	textMovePickTime  lang.Text = "Pick another time"
-	textMoveDone      lang.Text = "Reservations moved"
+	textMoveEnter    lang.Text = "Select reservations to change their day"
+	textMoveCommit   lang.Text = "Change the day of the marked reservations"
+	textMoveHint     lang.Text = "Pick the new day in the calendar"
+	textMoveTo       lang.Text = "Move to"
+	textMoveConfirm  lang.Text = "Confirm the new days and times"
+	textMovePickTime lang.Text = "Pick another time"
+	textMoveDone     lang.Text = "Reservations moved"
 )
 
 // moveStage es el paso del traslado: nada, elegir el día de destino o revisar la propuesta.
@@ -58,13 +61,24 @@ type deskMove struct {
 	ids     []string // reservas elegidas, fijadas al pedir la propuesta
 	day     string   // día de destino
 	items   []ab.ReservationMoveItem
-	editing string // reserva cuya hora se está eligiendo de nuevo
-	bar     *SignalNodes
-	header  *SignalBool // el contador «k / N» se ve al elegir, no al revisar la propuesta
+	editing string       // reserva cuya hora se está eligiendo de nuevo
+	bar     *SignalNodes // la indicación de arriba (elige el día)
+	// El pie (botones de icono, como el de la lista de servicios): qué botones se ven, su texto y si el principal está apagado.
+	commitOn, cancelOn, commitOff *SignalBool
+	commitTip, cancelTip          *SignalString
+	header                        *SignalBool // el contador «k / N» se ve al elegir, no al revisar la propuesta
+}
+
+// deskMoveFooter es el pie de la tarjeta derecha: los botones del traslado de reservas.
+type deskMoveFooter struct {
+	Element
+	desk *DeskView
 }
 
 func (v *DeskView) initMove() {
 	v.move.bar = NewNodes()
+	v.move.commitOn, v.move.cancelOn, v.move.commitOff = NewBool(false), NewBool(false), NewBool(false)
+	v.move.commitTip, v.move.cancelTip = NewString(""), NewString("")
 	v.move.header = NewBool(false)
 	v.move.mode.Mark = calendar.Ref
 	v.move.mode.OnChange = func(int) { v.rebuildMoveBar() }
@@ -98,26 +112,55 @@ func (v *DeskView) conflictedIDs() []string {
 	return ids
 }
 
-// moveButton arma un botón de la barra. La clave lleva el rótulo y el sufijo: la barra es una lista con clave y un
-// botón cuyo contador cambió debe reemplazarse, no reutilizarse con el texto viejo.
-func (v *DeskView) moveButton(label lang.Text, suffix string, cls widget.Class, on func()) *Element {
-	return Button().Attr("type", "button").Set(cls.AsAttr()).Key(string(label) + suffix).
-		Text(lang.Translate(label).String() + suffix).
-		OnClick(func(Event) { on() })
+// iconButton es un botón de icono del pie: el mismo recorte (Primary, mismo alto, mismo icono) que el pie de la lista de
+// servicios (crudview). Se arma una sola vez; lo que cambia con el paso (el texto que explica el botón al pasar el
+// cursor y si está habilitado) viaja por señales, no reconstruyendo el botón.
+func iconButton(icon svg.Icon, tip *SignalString, off *SignalBool, on func()) *Element {
+	b := Button().Attr("type", "button").Set(clsAsideMoveAction.AsAttr()).
+		BindAttr("title", tip).BindAttr("aria-label", tip).
+		Child(icon.Render(string(clsAsideMoveIcon)))
+	if off != nil {
+		b.BindAttrBool("disabled", off)
+	}
+	return b.OnClick(func(Event) { on() })
 }
 
+func (f *deskMoveFooter) Render() *Element {
+	m := &f.desk.move
+	return Div().Set(clsAsideMoveFooter.AsAttr()).Child(
+		Show(m.commitOn, func() *Element { return iconButton(calendar.Ref, m.commitTip, m.commitOff, f.desk.commitMove) }),
+		Show(m.cancelOn, func() *Element { return iconButton(undo.Ref, m.cancelTip, nil, f.desk.endMove) }),
+	)
+}
+
+// commitMove es lo que hace el botón principal del pie según el paso: abrir la selección, pedir el día de destino o
+// confirmar la propuesta.
+func (v *DeskView) commitMove() {
+	switch {
+	case v.move.stage == moveReview:
+		v.confirmMove()
+	case v.move.mode.On().Get():
+		v.beginPickDay()
+	default:
+		// Las reservas que ya no caben en la agenda quedan marcadas de entrada: es lo que casi siempre se quiere mover.
+		v.startMove(v.conflictedIDs())
+	}
+}
+
+// rebuildMoveBar redibuja la indicación de arriba y deja el pie al día según el paso del traslado.
 func (v *DeskView) rebuildMoveBar() {
 	if v.move.bar == nil {
 		return
 	}
 	v.move.header.Set(v.move.mode.On().Get() && v.move.stage != moveReview)
-	var nodes []*Element
+	var hint []*Element
+	commit, cancel, off := false, v.move.mode.On().Get(), false
+	tip := textMoveEnter
+	suffix := ""
 	switch {
 	case v.move.stage == movePickDay:
-		nodes = []*Element{
-			Span().Set(clsAsideMoveHint.AsAttr()).Key("hint").Text(lang.Translate(textMoveHint).String()),
-			v.moveButton(textResCancel, "", clsAsideMoveGhost, v.endMove),
-		}
+		hint = []*Element{Span().Set(clsAsideMoveHint.AsAttr()).Key("hint").Text(lang.Translate(textMoveHint).String())}
+		cancel = true
 	case v.move.stage == moveReview:
 		ready := 0
 		for _, it := range v.move.items {
@@ -125,33 +168,19 @@ func (v *DeskView) rebuildMoveBar() {
 				ready++
 			}
 		}
-		confirm := v.moveButton(textMoveConfirm, " ("+fmt.Convert(ready).String()+")", clsAsideMoveBtn, v.confirmMove)
-		if ready == 0 {
-			confirm.Attr("disabled", "disabled")
-		}
-		nodes = []*Element{v.moveButton(textResCancel, "", clsAsideMoveGhost, v.endMove), confirm}
+		commit, cancel, off, tip, suffix = true, true, ready == 0, textMoveConfirm, " ("+fmt.Convert(ready).String()+")"
 	case v.move.mode.On().Get():
 		n := v.move.mode.Count()
-		next := v.moveButton(textMoveEnter, " ("+fmt.Convert(n).String()+")", clsAsideMoveBtn, v.beginPickDay)
-		if n == 0 {
-			next.Attr("disabled", "disabled")
-		}
-		nodes = []*Element{v.moveButton(textResCancel, "", clsAsideMoveGhost, v.endMove), next}
+		commit, off, tip, suffix = true, n == 0, textMoveCommit, " ("+fmt.Convert(n).String()+")"
 	default:
-		movable := v.movableIDs()
-		if len(movable) == 0 {
-			break
-		}
-		nodes = append(nodes, v.moveButton(textMoveEnter, "", clsAsideMoveGhost, func() { v.startMove(nil) }))
-		if conflicted := v.conflictedIDs(); len(conflicted) > 0 {
-			nodes = append(nodes, v.moveButton(textMoveConflicts, " ("+fmt.Convert(len(conflicted)).String()+")", clsAsideMoveGhost,
-				func() { v.startMove(conflicted) }))
-		}
-		if v.staffID != "" {
-			nodes = append(nodes, v.moveButton(textMoveAbsent, "", clsAsideMoveGhost, func() { v.startMove(movable) }))
-		}
+		commit = len(v.movableIDs()) > 0
 	}
-	v.move.bar.Set(nodes)
+	v.move.bar.Set(hint)
+	v.move.commitTip.Set(lang.Translate(tip).String() + suffix)
+	v.move.cancelTip.Set(lang.Translate(textResCancel).String())
+	v.move.commitOff.Set(off)
+	v.move.commitOn.Set(commit)
+	v.move.cancelOn.Set(cancel)
 }
 
 // startMove abre el modo de selección; preselect (si trae algo) deja esas reservas ya marcadas.

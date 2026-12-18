@@ -143,8 +143,11 @@ func deskAsideCSS() *css.Stylesheet {
 		Part(ui.PartAsideEmpty, widgetstyle.FontSize(widgetstyle.TextSm)).
 		Part(ui.PartAsideMoveBar, widgetstyle.Row(widgetstyle.Space2), widgetstyle.KeepSize()).
 		Part(ui.PartAsideMoveHint, widgetstyle.FontSize(widgetstyle.TextSm), widgetstyle.Grow()).
-		Part(ui.PartAsideMoveBtn, widgetstyle.Button(widgetstyle.Primary), widgetstyle.Grow()).
-		Part(ui.PartAsideMoveGhost, widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space1), widgetstyle.PadInline(widgetstyle.Space3), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.FontSize(widgetstyle.TextXs), widgetstyle.FontWeight(widgetstyle.WeightBold))
+		// El pie del traslado: la misma receta que el pie de la lista de servicios (crudview) — fila de botones Primary
+		// iguales que se reparten el ancho, con el icono IconMd —, para que las dos pantallas se vean y se sientan igual.
+		Part(ui.PartAsideMoveFooter, widgetstyle.Row(widgetstyle.Space1), widgetstyle.Fill(), widgetstyle.Width(widgetstyle.Full)).
+		Part(ui.PartAsideMoveAction, widgetstyle.Button(widgetstyle.Primary), widgetstyle.Grow(), widgetstyle.CenterContent()).
+		Part(ui.PartAsideMoveIcon, widgetstyle.IconBox(widgetstyle.IconMd))
 	// La casilla y el contador «k / N» del modo «cambiar de día»: el mismo recorte que usa la lista de servicios.
 	listselectbuildassets.ApplyRow(s, ui.PartAsideSlotRow)
 	listselectbuildassets.ApplyHeader(s)
