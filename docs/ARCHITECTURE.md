@@ -19,7 +19,7 @@ El módulo `appointment-booking` gestiona el ciclo de vida completo de una cita 
 - **`WorkCalendarBlock`:** Una fila por bloque de tiempo de trabajo. Un día puede contener varios — "mañana 09:00–13:00, tarde 15:00–19:00" son dos filas, y el descanso para almorzar es la **brecha entre ellos** (deliberadamente no hay columna de descanso). `specific_date == 0` significa que el bloque es SEMANAL (aplica a `day_of_week`); `specific_date > 0` significa que el bloque es DATADO (aplica solo a esa fecha y **abre** el día incluso si ningún bloque semanal cubre ese día de la semana — cómo un profesional irregular marca los días que trabaja). No contiene zona horaria — la hereda de `WorkCalendarConfig`.
 - **`WorkCalendarException`:** Anulaciones puntuales para una fecha específica: `HOLIDAY` (sin disponibilidad), `SPECIAL_HOURS` (estrecha un día que cubre un bloque), o `BLOCKED` (intervalo restado de las ventanas disponibles).
 
-Este módulo posee el esquema de sus nueve tablas (las cinco anteriores más `reservation_overbooking`, `online_reservation`,
+Este módulo posee el esquema de sus diez tablas (las cinco anteriores más `reservation_overbooking`, `reservation_move`, `online_reservation`,
 `reservation_expiry` y `conflict_recompute`, las órdenes de §3). La migración es el subpaquete `migrate` (`migrate.Migrate`),
 un paso de despliegue y no del constructor.
 
@@ -35,8 +35,8 @@ El módulo **declara** en [definition.go](../definition.go) (`Allow`, `Rules`, `
 | Registrar y ejecutar una llamada externa (`WaitForReply`, reintentos) | Qué transición de estado permite la [FSM](diagrams/fsm.md) |
 | | Recalcular conflictos al crear o borrar un bloque o una excepción |
 
-Una acción con permiso propio es un **registro creado** en su tabla (`reservation_overbooking`, `reservation_expiry`,
-`conflict_recompute`, `online_reservation`) o un **modelo de lectura** (`bookable_slot`…): no hay operaciones por verbo.
+Una acción con permiso propio es un **registro creado** en su tabla (`reservation_overbooking`, `reservation_move`, `reservation_expiry`,
+`conflict_recompute`, `online_reservation`) o un **modelo de lectura** (`bookable_slot`, `reservation_move_proposal`…): no hay operaciones por verbo.
 
 - **Lectura de tabla:** `Search(a, filter, m)` solo agrega condiciones (`staff_id` del filtro). El filtro es la propia entidad (D52).
 - **Reserva online:** `online_reservation.Create` retiene la hora (PENDING, `HoldUntil`) y pide la llamada `Process`, que resuelve al paciente

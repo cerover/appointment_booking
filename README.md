@@ -122,6 +122,8 @@ decide el módulo (el resto lo hace `crud`). Las operaciones son `router.Operati
 | `reservation_overbooking` | C R | sobrecupo con su propio permiso, tope `max_overbook_per_day` |
 | `online_reservation` | C | retiene la hora y llama a `Process` (paciente y pago) en la misma petición; le da al pago un id aleatorio (128 bits). No se lee por la red: tiene nombre, documento y contacto |
 | `online_receipt` | R | lo que ve el visitante al volver del pago: profesional, servicio, hora y monto, pedido con el id del pago de la URL; una sola vez, durante `OnlineReceiptSeconds`, sin datos de la persona. La app lo abre en `Backend.Public` con `Read`, junto a `online_reservation` con `Create` |
+| `reservation_move` | C R | pasa una o varias reservas a otro día en una sola transacción: crea las nuevas (con `rescheduled_from_id`), marca las originales `RESCHEDULED`, conserva precio y pago. Si una no cabe, ninguna cambia |
+| `reservation_move_proposal` | R | la hora libre más cercana a la original para cada reserva, o el motivo por el que no cabe (`reservation_ids` separados por `MoveIDSeparator`); no escribe |
 | `reservation_expiry` | C R | vence las `PENDING` pasadas; guarda cuántas |
 | `conflict_recompute` | C R | recalcula conflictos de un rango; guarda cuántas cambiaron |
 | `time_slot`, `day_limits`, `bookable_service`, `bookable_slot`, `conflicting_reservation`, `staff_option`, `closure_option` | R | modelos de lectura sin tabla |

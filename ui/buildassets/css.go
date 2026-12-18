@@ -2,6 +2,7 @@ package buildassets
 
 import (
 	"github.com/veltylabs/appointment_booking/ui"
+	listselectbuildassets "webtyp.com/components/listselect/buildassets"
 	"webtyp.com/css"
 	"webtyp.com/widget"
 	"webtyp.com/widgetstyle"
@@ -105,13 +106,13 @@ func deskViewCSS() *css.Stylesheet {
 
 // deskAsideCSS es el estilo de la tarjeta derecha del panel único de recepción (v3).
 func deskAsideCSS() *css.Stylesheet {
-	return widgetstyle.For(&ui.DeskAside{}).
+	s := widgetstyle.For(&ui.DeskAside{}).
 		Root(widgetstyle.Stack(widgetstyle.Space3), widgetstyle.Fill()).
 		Part(ui.PartAsideFilters, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.As(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd), widgetstyle.KeepSize()).
 		Part(ui.PartAsideFilterTop, widgetstyle.Row(widgetstyle.Space2)).
 		Part(ui.PartAsideSpecChips, widgetstyle.Row(widgetstyle.Space1), widgetstyle.Grow()).
 		Part(ui.PartAsideSpecChip, widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space1), widgetstyle.PadInline(widgetstyle.Space3), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.FontSize(widgetstyle.TextXs), widgetstyle.FontWeight(widgetstyle.WeightBold), widgetstyle.Grow()).
-		When(widget.Current, ui.PartAsideSpecChip, widgetstyle.As(widgetstyle.Accent)).
+		When(widget.Selected, ui.PartAsideSpecChip, widgetstyle.As(widgetstyle.Accent)).
 		Part(ui.PartAsideCoopGrid, widgetstyle.Stack(widgetstyle.Space2)).
 		Part(ui.PartAsideAgenda, widgetstyle.Row(widgetstyle.Space1), widgetstyle.OneLine(), widgetstyle.Fill()).
 		On(css.Mobile, ui.PartAsideAgenda, widgetstyle.FixedGrid(1, widgetstyle.Space2), widgetstyle.FillAndGrow()).
@@ -119,10 +120,10 @@ func deskAsideCSS() *css.Stylesheet {
 		Part(ui.PartAsideSlotsCol, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Fill(), widgetstyle.Grow()).
 		Part(ui.PartAsideSlotsHead, widgetstyle.FontSize(widgetstyle.TextSm), widgetstyle.FontWeight(widgetstyle.WeightBold), widgetstyle.KeepSize(), widgetstyle.CenterContent()).
 		Part(ui.PartAsideSlotsList, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Scroll(), widgetstyle.ScrollCue()).
-		Part(ui.PartAsideSlotRow, widgetstyle.Row(widgetstyle.Space2), widgetstyle.OneLine(), widgetstyle.As(widgetstyle.Inset), widgetstyle.Interactive(widgetstyle.Inset), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd)).
-		When(widget.Current, ui.PartAsideSlotRow, widgetstyle.As(widgetstyle.Accent)).
+		Part(ui.PartAsideSlotRow, widgetstyle.Anchor(), widgetstyle.Row(widgetstyle.Space2), widgetstyle.OneLine(), widgetstyle.As(widgetstyle.Inset), widgetstyle.Interactive(widgetstyle.Inset), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd)).
+		When(widget.Selected, ui.PartAsideSlotRow, widgetstyle.As(widgetstyle.Accent)).
 		Part(ui.PartAsideSlotFree, widgetstyle.Row(widgetstyle.Space2), widgetstyle.OneLine(), widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd)).
-		When(widget.Current, ui.PartAsideSlotFree, widgetstyle.As(widgetstyle.Accent)).
+		When(widget.Selected, ui.PartAsideSlotFree, widgetstyle.As(widgetstyle.Accent)).
 		Part(ui.PartAsideSlotTime, widgetstyle.FontWeight(widgetstyle.WeightBold)).
 		Part(ui.PartAsideSlotBody, widgetstyle.Stack(widgetstyle.SpaceNone), widgetstyle.Grow(), widgetstyle.TextStart()).
 		Part(ui.PartAsideSlotName, widgetstyle.FontSize(widgetstyle.TextSm), widgetstyle.FontWeight(widgetstyle.WeightBold)).
@@ -140,7 +141,14 @@ func deskAsideCSS() *css.Stylesheet {
 		Part(ui.PartAsideHistFoot, widgetstyle.Row(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs)).
 		Part(ui.PartAsideHistCTA, widgetstyle.FontWeight(widgetstyle.WeightBold)).
 		Part(ui.PartAsideEmpty, widgetstyle.FontSize(widgetstyle.TextSm)).
-		Stylesheet()
+		Part(ui.PartAsideMoveBar, widgetstyle.Row(widgetstyle.Space2), widgetstyle.KeepSize()).
+		Part(ui.PartAsideMoveHint, widgetstyle.FontSize(widgetstyle.TextSm), widgetstyle.Grow()).
+		Part(ui.PartAsideMoveBtn, widgetstyle.Button(widgetstyle.Primary), widgetstyle.Grow()).
+		Part(ui.PartAsideMoveGhost, widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space1), widgetstyle.PadInline(widgetstyle.Space3), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.FontSize(widgetstyle.TextXs), widgetstyle.FontWeight(widgetstyle.WeightBold))
+	// La casilla y el contador «k / N» del modo «cambiar de día»: el mismo recorte que usa la lista de servicios.
+	listselectbuildassets.ApplyRow(s, ui.PartAsideSlotRow)
+	listselectbuildassets.ApplyHeader(s)
+	return s.Stylesheet()
 }
 
 // RenderCSS lo ejecuta sitec al construir: las hojas del paquete ui en una.

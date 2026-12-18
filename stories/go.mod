@@ -89,3 +89,7 @@ require (
 	webtyp.com/view v0.6.136 // indirect
 	webtyp.com/webauthn v0.1.35 // indirect
 )
+
+replace webtyp.com/icons => ../../../../webtyp/icons
+
+replace webtyp.com/components => ../../../../webtyp/components

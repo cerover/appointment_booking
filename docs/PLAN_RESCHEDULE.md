@@ -1,6 +1,6 @@
 # Plan — Cambiar de día una o varias reservas
 
-Estado: **decidido por el dueño, listo para ejecutar**. Decisiones D1-A y D2-A tomadas y refinadas (ver «Decisiones»).
+Estado: **ejecutado, pendiente de aprobación en la vista** (nada publicado: `appointment_booking` y `components` van con `replace` locales). Decisiones D1-A y D2-A tomadas y refinadas (ver «Decisiones»).
 
 ## Historias de usuario
 
@@ -47,7 +47,7 @@ Antes de cada etapa: commit de respaldo de los repos que se tocan (`appointment_
 3. **Proponer.** Modelo de lectura `ReservationMoveProposal`. Pruebas: respeta duración, descanso, bloqueos y sobrecupo; primera hora libre más cercana a la original; nunca dos reservas en la misma hora; motivo claro cuando no cabe.
 4. **Confirmar.** Registro `ReservationMove` y su regla. Pruebas: atomicidad (una falla, ninguna cambia); la original queda `RESCHEDULED`, la nueva `PENDING`/`CONFIRMED`; precio y pago se conservan; las que no caben siguen `CONFLICTED`.
 5. **Flujo en pantalla.** Tras «Cambiar de día (N)»: elegir día destino en el calendario del mesón → ver propuesta (hora antigua → nueva, tocar un horario libre para cambiarla) → confirmar. Entradas extra: desde «Hay N reservas que ya no caben» (conflictos del profesional) y desde «No vino hoy». Revisar en el navegador (escritorio y teléfono).
-6. **Aviso al paciente** de cada cambio. Revisar primero qué canal ya existe (`EventReservationRescheduled` ya se publica) antes de crear nada.
+6. **Aviso al paciente** de cada cambio. Revisado: ningún evento de reserva tiene hoy un consumidor que avise al paciente (solo `agenda_watch`, que refresca la agenda del profesional). Cada reserva movida publica `EventReservationRescheduled`, igual que un cambio individual; el canal de avisos al paciente es un tema aparte y no se creó aquí.
 
 ## Fuera de alcance
 

@@ -4,6 +4,7 @@ import (
 	ab "github.com/veltylabs/appointment_booking"
 	"webtyp.com/components/anchorpopover"
 	"webtyp.com/components/calendarslider"
+	"webtyp.com/components/listselect"
 	"webtyp.com/components/mediaviewer"
 	"webtyp.com/components/selectsearch"
 	"webtyp.com/components/tapinfotip"
@@ -216,6 +217,7 @@ type DeskView struct {
 	busy         *SignalBool
 	showOpenForm *SignalBool
 	histCount    *SignalString
+	move         deskMove
 	slotsHead    *SignalString
 	selectedSlot *SignalString
 
@@ -253,7 +255,9 @@ func (v *DeskView) WidgetName() widget.Name     { return NameDeskView }
 func (v *DeskView) WidgetKind() widget.Kind     { return widget.Form }
 func (v *DeskView) UseNotifier(n view.Notifier) { v.notifier = n }
 func (a *DeskAside) WidgetName() widget.Name    { return NameDeskAside }
-func (a *DeskAside) WidgetKind() widget.Kind    { return widget.Tabs }
+
+// WidgetKind es Form (y no Tabs) porque la tarjeta usa Selected, Open e Invalid a la vez: lo que Tabs no permite.
+func (a *DeskAside) WidgetKind() widget.Kind { return widget.Form }
 
 var _ view.UsesNotifier = (*DeskView)(nil)
 
@@ -297,6 +301,7 @@ func NewDeskView(caller router.Caller, zone time.Zone, ids model.IDGenerator, st
 		viewer:       mediaviewer.New(),
 		voucher:      voucher,
 	}
+	v.initMove()
 	v.aside = &DeskAside{desk: v}
 	v.svcPicker = &selectsearch.SelectSearch{
 		Placeholder: textDeskAllServices,
@@ -509,18 +514,26 @@ func (a *DeskAside) Render() *Element {
 	v.rebuildCalendar(v.dayOccupation())
 	v.rebuildDayView()
 
-	return Div().Set(clsAsideRoot.AsAttr()).Child(
-		Div().Set(clsAsideAgenda.AsAttr()).Child(
-			Div().Set(clsAsideSlotsCol.AsAttr()).Child(
-				Div().Set(clsAsideSlotsHead.AsAttr()).BindText(v.slotsHead),
-				Div().Set(clsAsideSlotsList.AsAttr()).BindChildren(v.slotsList),
+	v.rebuildMoveBar()
+
+	return Div().Set(clsAsideRoot.AsAttr()).
+		BindStateFunc(widget.Open, func() bool { return v.move.mode.On().Get() }).
+		Child(
+			Div().Set(clsAsideAgenda.AsAttr()).Child(
+				Div().Set(clsAsideSlotsCol.AsAttr()).Child(
+					Div().Set(clsAsideSlotsHead.AsAttr()).BindText(v.slotsHead),
+					Div().Set(clsAsideMoveBar.AsAttr()).BindChildren(v.move.bar),
+					Show(v.move.header, func() *Element {
+						return listselect.Header(&v.move.mode, v.movableIDs, NameDeskAside)
+					}),
+					Div().Set(clsAsideSlotsList.AsAttr()).BindChildren(v.slotsList),
+				),
+				Div().Set(clsAsideCalendar.AsAttr()).Child(
+					filters,
+					Div().BindChildren(v.calSlot),
+				),
 			),
-			Div().Set(clsAsideCalendar.AsAttr()).Child(
-				filters,
-				Div().BindChildren(v.calSlot),
-			),
-		),
-	)
+		)
 }
 
 func (v *DeskView) rebuildPatientBar() {
@@ -848,7 +861,7 @@ func (v *DeskView) rebuildSpecialtyChips() {
 	}
 	nodes := make([]*Element, 0, len(specs)+1)
 	allBtn := Button().Attr("type", "button").Set(clsAsideSpecChip.AsAttr()).
-		BindStateFunc(widget.Current, func() bool { return v.specialty == "" }).
+		BindStateFunc(widget.Selected, func() bool { return v.specialty == "" }).
 		Text(lang.Translate(textDeskAll).String()).
 		OnClick(func(Event) { v.clearFilters() })
 	nodes = append(nodes, allBtn)
@@ -859,7 +872,7 @@ func (v *DeskView) rebuildSpecialtyChips() {
 			label = s + " ×"
 		}
 		btn := Button().Attr("type", "button").Set(clsAsideSpecChip.AsAttr()).
-			BindStateFunc(widget.Current, func() bool { return v.specialty == s }).
+			BindStateFunc(widget.Selected, func() bool { return v.specialty == s }).
 			Text(label).
 			OnClick(func(Event) {
 				if v.specialty == s {
@@ -937,6 +950,9 @@ func (v *DeskView) reloadAgenda() {
 }
 
 func (v *DeskView) reloadDayReservations() {
+	if v.move.stage == moveIdle {
+		v.move.mode.Clear() // las marcas eran de otro día o de otro filtro
+	}
 	filter := &ab.DeskReservation{
 		Date:      v.selectedDay,
 		Specialty: v.specialty,
@@ -963,6 +979,10 @@ func (v *DeskView) rebuildCalendar(occ []calendarslider.OccupationDay) {
 		Occupation: occ,
 		AlwaysOpen: true,
 		OnSelect: func(day string) {
+			if v.move.stage != moveIdle { // elegir el día de destino del traslado, no ver otro día
+				v.proposeMoveTo(day)
+				return
+			}
 			v.selectedDay = day
 			v.reloadDayReservations()
 			v.rebuildDayView()
@@ -1008,6 +1028,11 @@ func (v *DeskView) dayOccupation() []calendarslider.OccupationDay {
 }
 
 func (v *DeskView) rebuildDayView() {
+	if v.move.stage == moveReview { // la propuesta ocupa la columna hasta confirmar o cancelar
+		v.rebuildReview()
+		return
+	}
+	v.rebuildMoveBar()
 	dayLabel := formatDateHuman(v.selectedDay)
 	offer, hasOffer := v.currentOffer()
 	if hasOffer {
@@ -1096,10 +1121,10 @@ func (v *DeskView) buildBookedSlotRow(r ab.DeskReservation) *Element {
 	}
 
 	selKey := "res:" + r.Id
-	return Button().Attr("type", "button").
+	row := Button().Attr("type", "button").
 		Set(clsAsideSlotRow.AsAttr()).
 		Key("res:"+r.Id+":"+r.Status).
-		BindStateFunc(widget.Current, func() bool { return v.selectedSlot.Get() == selKey }).
+		BindStateFunc(widget.Selected, func() bool { return v.selectedSlot.Get() == selKey }).
 		Child(
 			Strong().Set(clsAsideSlotTime.AsAttr()).Text(formatClock(r.TimeLabel, v.steps.Use12HourClock)),
 			Div().Set(clsAsideSlotBody.AsAttr()).Child(
@@ -1107,8 +1132,25 @@ func (v *DeskView) buildBookedSlotRow(r ab.DeskReservation) *Element {
 				Span().Set(clsAsideSlotMeta.AsAttr()).Text(meta),
 			),
 			tags,
-		).
-		OnClick(func(Event) { v.selectExistingReservation(r) })
+		)
+	if !movableStatus(r.Status) { // sin casilla: no se puede pasar a otro día
+		return row.OnClick(func(Event) {
+			if !v.move.mode.On().Get() {
+				v.selectExistingReservation(r)
+			}
+		})
+	}
+	// La casilla del modo «cambiar de día»: la misma pieza (listselect) que usa la lista de servicios.
+	check := listselect.RowOf(&v.move.mode, r.Id, NameDeskAside)
+	return row.Child(check.Check).
+		BindState(widget.Selected, check.Edit).
+		OnClick(func(Event) {
+			if !v.move.mode.On().Get() {
+				v.selectExistingReservation(r)
+			} else if v.move.stage == moveIdle {
+				v.move.mode.Toggle(r.Id)
+			}
+		})
 }
 
 func (v *DeskView) buildFreeSlotRow(sl ab.BookableSlot, offer ab.BookableService) *Element {
@@ -1118,7 +1160,7 @@ func (v *DeskView) buildFreeSlotRow(sl ab.BookableSlot, offer ab.BookableService
 	return Button().Attr("type", "button").
 		Set(clsAsideSlotFree.AsAttr()).
 		Key(selKey).
-		BindStateFunc(widget.Current, func() bool { return v.selectedSlot.Get() == selKey }).
+		BindStateFunc(widget.Selected, func() bool { return v.selectedSlot.Get() == selKey }).
 		Child(
 			Strong().Set(clsAsideSlotTime.AsAttr()).Text(formatClock(clock, v.steps.Use12HourClock)),
 			Div().Set(clsAsideSlotBody.AsAttr()).Child(
@@ -1131,6 +1173,9 @@ func (v *DeskView) buildFreeSlotRow(sl ab.BookableSlot, offer ab.BookableService
 }
 
 func (v *DeskView) selectFreeSlot(sl ab.BookableSlot) {
+	if v.move.mode.On().Get() { // en el modo «cambiar de día» una hora libre no abre una reserva nueva
+		return
+	}
 	v.editingID = ""
 	v.editingPaid = false
 	v.editingOrigin = ab.OriginCounter
@@ -1254,7 +1299,7 @@ func (v *DeskView) rebuildHistoryView() {
 		}
 		v.histBar.Set([]*Element{
 			Button().Attr("type", "button").Set(clsAsideSpecChip.AsAttr()).
-				BindState(widget.Current, NewBool(true)).
+				BindState(widget.Selected, NewBool(true)).
 				Text(pillText + " ×").
 				OnClick(func(Event) {
 					v.histFilterOff = true

@@ -1526,6 +1526,7 @@ func (m *ReservationMoveItem) Validate(action byte) error {
 
 type ReservationMoveProposal struct {
 	TargetDay string
+	ReservationIds string
 	Items []ReservationMoveItem
 }
 
@@ -1533,12 +1534,13 @@ func (m *ReservationMoveProposal) ModelName() string { return "reservation_move_
 
 func (m *ReservationMoveProposal) Schema() []model.Field { return ReservationMoveProposalModel.Fields }
 
-func (m *ReservationMoveProposal) Pointers() []any { return []any{&m.TargetDay, &m.Items} }
+func (m *ReservationMoveProposal) Pointers() []any { return []any{&m.TargetDay, &m.ReservationIds, &m.Items} }
 
 func (m *ReservationMoveProposal) IsNil() bool { return m == nil }
 
 func (m *ReservationMoveProposal) EncodeFields(w model.FieldWriter) {
 	if m.TargetDay != "" { w.String("target_day", m.TargetDay) }
+	if m.ReservationIds != "" { w.String("reservation_ids", m.ReservationIds) }
 	if len(m.Items) != 0 {
 		{
 			arr := w.Array("items", len(m.Items))
@@ -1551,6 +1553,7 @@ func (m *ReservationMoveProposal) EncodeFields(w model.FieldWriter) {
 
 func (m *ReservationMoveProposal) DecodeFields(r model.FieldReader) {
 	if v, ok := r.String("target_day"); ok { m.TargetDay = v }
+	if v, ok := r.String("reservation_ids"); ok { m.ReservationIds = v }
 	if arr, ok := r.Array("items"); ok {
 		n := arr.Len()
 		m.Items = make([]ReservationMoveItem, n)

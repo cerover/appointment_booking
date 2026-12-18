@@ -12,10 +12,7 @@ import (
 // proposeMove pide la propuesta de pasar las reservas ids al día day.
 func (e *env) proposeMove(day string, ids ...string) []ab.ReservationMoveItem {
 	e.t.Helper()
-	filter := &ab.ReservationMoveProposal{TargetDay: day}
-	for _, id := range ids {
-		filter.Items = append(filter.Items, ab.ReservationMoveItem{ReservationId: id})
-	}
+	filter := &ab.ReservationMoveProposal{TargetDay: day, ReservationIds: ab.JoinMoveIDs(ids)}
 	var out ab.ReservationMoveProposalList
 	e.must(e.do(op("reservation_move_proposal", model.Read), &crud.ReadArgs{Limit: crud.MaxPage, Filter: filter}, &out))
 	if len(out) != 1 {

@@ -3,9 +3,13 @@ package appointmentbooking
 import (
 	"webtyp.com/crud"
 	"webtyp.com/events"
+	"webtyp.com/fmt"
 	"webtyp.com/model"
 	"webtyp.com/time"
 )
+
+// MoveIDSeparator separa los ids en ReservationMoveProposal.ReservationIds.
+const MoveIDSeparator = ","
 
 // fieldTargetDay es el campo target_day de reservation_move_proposal, para señalarlo en un error.
 const fieldTargetDay = "target_day"
@@ -149,3 +153,8 @@ func (m *Module) publishMoved(created, originals []Reservation) {
 		m.pub.Publish(events.Event{Topic: EventReservationRescheduled, Payload: &originals[i]})
 	}
 }
+
+// JoinMoveIDs arma el filtro reservation_ids de una propuesta.
+//
+// Ejemplo: filter := &ReservationMoveProposal{TargetDay: "2026-12-22", ReservationIds: JoinMoveIDs([]string{"r1", "r2"})}
+func JoinMoveIDs(ids []string) string { return fmt.JoinSlice(ids, MoveIDSeparator) }

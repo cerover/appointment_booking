@@ -15,6 +15,7 @@ require (
 	webtyp.com/fmt v1.0.6
 	webtyp.com/form v0.4.99
 	webtyp.com/html v0.0.42
+	webtyp.com/icons v0.0.62
 	webtyp.com/input v0.2.21
 	webtyp.com/lang v0.1.25
 	webtyp.com/layout v0.3.200
@@ -50,7 +51,6 @@ require (
 	webtyp.com/filetype v0.1.5 // indirect
 	webtyp.com/font v0.0.8 // indirect
 	webtyp.com/gamepad v0.0.4 // indirect
-	webtyp.com/icons v0.0.62 // indirect
 	webtyp.com/idempotency v0.1.41 // indirect
 	webtyp.com/image v0.1.30 // indirect
 	webtyp.com/json v0.5.40 // indirect

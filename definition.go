@@ -461,7 +461,7 @@ var ReservationMoveItemModel = model.Definition{
 }
 
 // ReservationMoveProposalModel es la lectura «¿a qué hora pasaría cada reserva si las muevo a este día?»: se envía
-// target_day y las reservas (solo reservation_id) y responde, para cada una, la hora libre más cercana a la
+// target_day y reservation_ids y responde, para cada una, la hora libre más cercana a la
 // original o el motivo por el que no cabe. No escribe nada.
 var ReservationMoveProposalModel = model.Definition{
 	Name:  "reservation_move_proposal",
@@ -469,6 +469,9 @@ var ReservationMoveProposalModel = model.Definition{
 	Rules: model.Rules{Read: model.AddMyBusinessRule},
 	Fields: model.Fields{
 		{Name: "target_day", Type: model.Text(), OmitEmpty: true},
+		// reservation_ids es el filtro: los ids de las reservas separados por MoveIDSeparator. Una lectura viaja en la
+		// consulta de la URL y ahí no cabe una lista; la respuesta (items) sí.
+		{Name: "reservation_ids", Type: model.Text(), OmitEmpty: true},
 		{Name: "items", Type: model.StructSlice(&ReservationMoveItemModel), OmitEmpty: true},
 	},
 }
