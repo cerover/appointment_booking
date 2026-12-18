@@ -62,3 +62,7 @@ require (
 	webtyp.com/rpc v0.2.63 // indirect
 	webtyp.com/securityevent v0.0.12 // indirect
 )
+
+replace webtyp.com/icons => ../../../webtyp/icons
+
+replace webtyp.com/components => ../../../webtyp/components

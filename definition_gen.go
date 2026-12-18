@@ -1381,6 +1381,9 @@ func (m *DeskReservation) Validate(action byte) error {
 	return model.ValidateFields(action, m)
 }
 
+func (*DeskReservation) Allow() model.Action     { return DeskReservationModel.Allow }
+func (*DeskReservationList) Allow() model.Action { return DeskReservationModel.Allow }
+
 type PatientReservation struct {
 	Id string
 	ClientId string
@@ -1476,6 +1479,181 @@ func (m *PatientReservation) Validate(action byte) error {
 	return model.ValidateFields(action, m)
 }
 
+func (*PatientReservation) Allow() model.Action     { return PatientReservationModel.Allow }
+func (*PatientReservationList) Allow() model.Action { return PatientReservationModel.Allow }
+
+type ReservationMoveItem struct {
+	ReservationId string
+	NewId string
+	NewTime int64
+	Reason string
+}
+
+func (m *ReservationMoveItem) ModelName() string { return "reservation_move_item" }
+
+func (m *ReservationMoveItem) Schema() []model.Field { return ReservationMoveItemModel.Fields }
+
+func (m *ReservationMoveItem) Pointers() []any { return []any{&m.ReservationId, &m.NewId, &m.NewTime, &m.Reason} }
+
+func (m *ReservationMoveItem) IsNil() bool { return m == nil }
+
+func (m *ReservationMoveItem) EncodeFields(w model.FieldWriter) {
+	if m.ReservationId != "" { w.String("reservation_id", m.ReservationId) }
+	if m.NewId != "" { w.String("new_id", m.NewId) }
+	if m.NewTime != 0 { w.Int("new_time", m.NewTime) }
+	if m.Reason != "" { w.String("reason", m.Reason) }
+}
+
+func (m *ReservationMoveItem) DecodeFields(r model.FieldReader) {
+	if v, ok := r.String("reservation_id"); ok { m.ReservationId = v }
+	if v, ok := r.String("new_id"); ok { m.NewId = v }
+	if v, ok := r.Int("new_time"); ok { m.NewTime = v }
+	if v, ok := r.String("reason"); ok { m.Reason = v }
+}
+
+type ReservationMoveItemList []*ReservationMoveItem
+
+func (s *ReservationMoveItemList) Len() int             { return len(*s) }
+func (s *ReservationMoveItemList) At(i int) model.Fielder { return (*s)[i] }
+func (s *ReservationMoveItemList) Append() model.Fielder  { v := &ReservationMoveItem{}; *s = append(*s, v); return v }
+func (s *ReservationMoveItemList) IsNil() bool          { return s == nil }
+func (s *ReservationMoveItemList) EncodeFields(_ model.FieldWriter) {}
+func (s *ReservationMoveItemList) DecodeFields(_ model.FieldReader) {}
+
+func (m *ReservationMoveItem) Validate(action byte) error {
+	return model.ValidateFields(action, m)
+}
+
+type ReservationMoveProposal struct {
+	TargetDay string
+	Items []ReservationMoveItem
+}
+
+func (m *ReservationMoveProposal) ModelName() string { return "reservation_move_proposal" }
+
+func (m *ReservationMoveProposal) Schema() []model.Field { return ReservationMoveProposalModel.Fields }
+
+func (m *ReservationMoveProposal) Pointers() []any { return []any{&m.TargetDay, &m.Items} }
+
+func (m *ReservationMoveProposal) IsNil() bool { return m == nil }
+
+func (m *ReservationMoveProposal) EncodeFields(w model.FieldWriter) {
+	if m.TargetDay != "" { w.String("target_day", m.TargetDay) }
+	if len(m.Items) != 0 {
+		{
+			arr := w.Array("items", len(m.Items))
+			for _, x := range m.Items {
+				arr.Object(&x)
+			}
+		}
+	}
+}
+
+func (m *ReservationMoveProposal) DecodeFields(r model.FieldReader) {
+	if v, ok := r.String("target_day"); ok { m.TargetDay = v }
+	if arr, ok := r.Array("items"); ok {
+		n := arr.Len()
+		m.Items = make([]ReservationMoveItem, n)
+		for i := 0; i < n; i++ {
+			arr.Object(i, &m.Items[i])
+		}
+	}
+}
+
+type ReservationMoveProposalList []*ReservationMoveProposal
+
+func (s *ReservationMoveProposalList) Len() int             { return len(*s) }
+func (s *ReservationMoveProposalList) At(i int) model.Fielder { return (*s)[i] }
+func (s *ReservationMoveProposalList) Append() model.Fielder  { v := &ReservationMoveProposal{}; *s = append(*s, v); return v }
+func (s *ReservationMoveProposalList) IsNil() bool          { return s == nil }
+func (s *ReservationMoveProposalList) EncodeFields(_ model.FieldWriter) {}
+func (s *ReservationMoveProposalList) DecodeFields(_ model.FieldReader) {}
+
+func (m *ReservationMoveProposal) Validate(action byte) error {
+	return model.ValidateFields(action, m)
+}
+
+func (*ReservationMoveProposal) Allow() model.Action     { return ReservationMoveProposalModel.Allow }
+func (*ReservationMoveProposalList) Allow() model.Action { return ReservationMoveProposalModel.Allow }
+
+type ReservationMove struct {
+	Id string
+	TenantId string
+	Items []ReservationMoveItem
+	Moved int64
+	ActorId string
+	CreatedAt time.Nano
+}
+
+func (m *ReservationMove) ModelName() string { return "reservation_move" }
+
+func (m *ReservationMove) Schema() []model.Field { return ReservationMoveModel.Fields }
+
+func (m *ReservationMove) Pointers() []any { return []any{&m.Id, &m.TenantId, &m.Items, &m.Moved, &m.ActorId, (*int64)(&m.CreatedAt)} }
+
+func (m *ReservationMove) IsNil() bool { return m == nil }
+
+func (m *ReservationMove) EncodeFields(w model.FieldWriter) {
+	if m.Id != "" { w.String("id", m.Id) }
+	w.String("tenant_id", m.TenantId)
+		{
+			arr := w.Array("items", len(m.Items))
+			for _, x := range m.Items {
+				arr.Object(&x)
+			}
+		}
+	if m.Moved != 0 { w.Int("moved", m.Moved) }
+	if m.ActorId != "" { w.String("actor_id", m.ActorId) }
+	if m.CreatedAt != 0 { w.Int("created_at", int64(m.CreatedAt)) }
+}
+
+func (m *ReservationMove) DecodeFields(r model.FieldReader) {
+	if v, ok := r.String("id"); ok { m.Id = v }
+	if v, ok := r.String("tenant_id"); ok { m.TenantId = v }
+	if arr, ok := r.Array("items"); ok {
+		n := arr.Len()
+		m.Items = make([]ReservationMoveItem, n)
+		for i := 0; i < n; i++ {
+			arr.Object(i, &m.Items[i])
+		}
+	}
+	if v, ok := r.Int("moved"); ok { m.Moved = v }
+	if v, ok := r.String("actor_id"); ok { m.ActorId = v }
+	if v, ok := r.Int("created_at"); ok { m.CreatedAt = time.Nano(v) }
+}
+
+type ReservationMoveList []*ReservationMove
+
+func (s *ReservationMoveList) Len() int             { return len(*s) }
+func (s *ReservationMoveList) At(i int) model.Fielder { return (*s)[i] }
+func (s *ReservationMoveList) Append() model.Fielder  { v := &ReservationMove{}; *s = append(*s, v); return v }
+func (s *ReservationMoveList) IsNil() bool          { return s == nil }
+func (s *ReservationMoveList) EncodeFields(_ model.FieldWriter) {}
+func (s *ReservationMoveList) DecodeFields(_ model.FieldReader) {}
+
+func (m *ReservationMove) Validate(action byte) error {
+	return model.ValidateFields(action, m)
+}
+
+func (*ReservationMove) Allow() model.Action     { return ReservationMoveModel.Allow }
+func (*ReservationMoveList) Allow() model.Action { return ReservationMoveModel.Allow }
+
+var ReservationMove_ = struct {
+	Id string
+	TenantId string
+	Items string
+	Moved string
+	ActorId string
+	CreatedAt string
+}{
+	Id: "id",
+	TenantId: "tenant_id",
+	Items: "items",
+	Moved: "moved",
+	ActorId: "actor_id",
+	CreatedAt: "created_at",
+}
+
 type ServiceOption struct {
 	Id string
 	Name string
@@ -1513,6 +1691,9 @@ func (s *ServiceOptionList) DecodeFields(_ model.FieldReader) {}
 func (m *ServiceOption) Validate(action byte) error {
 	return model.ValidateFields(action, m)
 }
+
+func (*ServiceOption) Allow() model.Action     { return ServiceOptionModel.Allow }
+func (*ServiceOptionList) Allow() model.Action { return ServiceOptionModel.Allow }
 
 func (m *ServiceOption) Item() model.Item {
 	return model.Item{ID: m.Id, Label: m.Name}
@@ -1672,6 +1853,16 @@ func (m *Module) MountOperations(reg crud.Registry) {
 		},
 	})
 	reg.AddStoredEntity(crud.StoredEntity{
+		Model: &ReservationMove{},
+		NewList: func() model.ModelSlice { return &ReservationMoveList{} },
+		Store: m.StoreReservationMove(),
+		Rules: ReservationMoveModel.Rules,
+		MFA: ReservationMoveModel.MFA,
+		Create: func(a crud.CurrentUser, tx crud.Tx, rec model.Model) (crud.RuleAnswer, error) {
+			return rec.(*ReservationMove).Create(a, tx, m)
+		},
+	})
+	reg.AddStoredEntity(crud.StoredEntity{
 		Model: &OnlineReservation{},
 		NewList: func() model.ModelSlice { return &OnlineReservationList{} },
 		Store: m.StoreOnlineReservation(),
@@ -1730,6 +1921,9 @@ func (m *Module) MountOperations(reg crud.Registry) {
 	})
 	reg.AddReadOnlyEntity(&PatientReservation{}, func() model.Model { return &PatientReservation{} }, func(a crud.CurrentUser, args crud.ReadArgs, filter model.Model) (model.ModelSlice, error) {
 		return (&PatientReservation{}).Read(a, filter.(*PatientReservation), args, m)
+	})
+	reg.AddReadOnlyEntity(&ReservationMoveProposal{}, func() model.Model { return &ReservationMoveProposal{} }, func(a crud.CurrentUser, args crud.ReadArgs, filter model.Model) (model.ModelSlice, error) {
+		return (&ReservationMoveProposal{}).Read(a, filter.(*ReservationMoveProposal), args, m)
 	})
 	reg.AddReadOnlyEntity(&StaffOption{}, func() model.Model { return &StaffOption{} }, func(a crud.CurrentUser, args crud.ReadArgs, filter model.Model) (model.ModelSlice, error) {
 		return (&StaffOption{}).Read(a, filter.(*StaffOption), args, m)

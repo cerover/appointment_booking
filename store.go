@@ -28,3 +28,6 @@ func (m *Module) StoreReservationExpiry() crud.Store { return m.store }
 
 // StoreConflictRecompute is the tenant-sealed store of conflict_recompute.
 func (m *Module) StoreConflictRecompute() crud.Store { return m.store }
+
+// StoreReservationMove is the tenant-sealed store of reservation_move.
+func (m *Module) StoreReservationMove() crud.Store { return m.store }

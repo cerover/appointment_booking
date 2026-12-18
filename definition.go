@@ -32,9 +32,9 @@ var Definition = model.ModuleDefinition{
 	Name: "appointment_booking",
 	Entities: []model.Definition{
 		EmployeeServiceConfigModel, WorkCalendarConfigModel, WorkCalendarBlockModel, WorkCalendarExceptionModel,
-		ReservationModel, ReservationOverbookingModel, OnlineReservationModel, OnlineReceiptModel, ReservationExpiryModel, ConflictRecomputeModel,
+		ReservationModel, ReservationOverbookingModel, ReservationMoveModel, OnlineReservationModel, OnlineReceiptModel, ReservationExpiryModel, ConflictRecomputeModel,
 		BookableServiceModel, BookableSlotModel, TimeSlotModel, DayLimitsModel, ConflictingReservationModel,
-		DeskReservationModel, PatientReservationModel, StaffOptionModel, ServiceOptionModel, ClosureOptionModel,
+		DeskReservationModel, PatientReservationModel, ReservationMoveProposalModel, StaffOptionModel, ServiceOptionModel, ClosureOptionModel,
 	},
 }
 
@@ -445,6 +445,47 @@ var PatientReservationModel = model.Definition{
 		{Name: "paid", Type: model.Bool(), OmitEmpty: true},
 		{Name: "creator_user_id", Type: model.Text(), OmitEmpty: true},
 		{Name: "notes", Type: model.Text(), OmitEmpty: true},
+	},
+}
+
+// ReservationMoveItemModel es una fila de un traslado: una reserva y la hora a la que pasa. No es tabla ni
+// se pide sola: viaja dentro de reservation_move_proposal (respuesta) y reservation_move (orden).
+var ReservationMoveItemModel = model.Definition{
+	Name: "reservation_move_item",
+	Fields: model.Fields{
+		{Name: "reservation_id", Type: model.Text(), OmitEmpty: true},
+		{Name: "new_id", Type: model.Text(), OmitEmpty: true},  // solo en la orden: el id de la reserva nueva (lo genera quien llama, como en reservation)
+		{Name: "new_time", Type: model.Int(), OmitEmpty: true}, // en la propuesta: la hora que se ofrece; en la orden: la hora aceptada
+		{Name: "reason", Type: model.Text(), OmitEmpty: true},  // solo en la propuesta: por qué no cabe ("" si cabe)
+	},
+}
+
+// ReservationMoveProposalModel es la lectura «¿a qué hora pasaría cada reserva si las muevo a este día?»: se envía
+// target_day y las reservas (solo reservation_id) y responde, para cada una, la hora libre más cercana a la
+// original o el motivo por el que no cabe. No escribe nada.
+var ReservationMoveProposalModel = model.Definition{
+	Name:  "reservation_move_proposal",
+	Allow: model.Read,
+	Rules: model.Rules{Read: model.AddMyBusinessRule},
+	Fields: model.Fields{
+		{Name: "target_day", Type: model.Text(), OmitEmpty: true},
+		{Name: "items", Type: model.StructSlice(&ReservationMoveItemModel), OmitEmpty: true},
+	},
+}
+
+// ReservationMoveModel es la orden «pasar estas reservas a estas horas»: crearla crea las reservas nuevas
+// (con rescheduled_from_id) y marca las originales RESCHEDULED, todo en una transacción; si una falla, ninguna cambia.
+var ReservationMoveModel = model.Definition{
+	Name:  "reservation_move",
+	Allow: model.Create | model.Read,
+	Rules: model.Rules{Create: model.AddMyBusinessRule, Read: model.HaveNoBusinessRule},
+	Fields: model.Fields{
+		{Name: "id", Type: model.Text(), DB: &model.FieldDB{PK: true}, OmitEmpty: true},
+		{Name: "tenant_id", Type: model.Text(), NotNull: true, ServerOnly: true},
+		{Name: "items", Type: model.StructSlice(&ReservationMoveItemModel), NotNull: true},
+		{Name: "moved", Type: model.Int(), OmitEmpty: true, ServerOnly: true},
+		{Name: "actor_id", Type: model.Text(), OmitEmpty: true, ServerOnly: true},
+		{Name: "created_at", Type: model.NanoTime(), OmitEmpty: true, ServerOnly: true},
 	},
 }
 

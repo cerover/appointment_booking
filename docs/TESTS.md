@@ -11,6 +11,12 @@ funciones internas. El doble de la cola de llamadas externas es [queue_double_te
 | [TestReservation_NoDoubleBooking](../tests/reservation_test.go) | Dos reservas de la misma hora: la segunda se rechaza y queda una fila |
 | [TestReservation_CreatorFromCaller](../tests/reservation_test.go) | Un `creator_user_id` del cliente se rechaza; sin él, el creador es quien llama |
 | [TestReservation_StatusTransitions](../tests/reservation_test.go) | Una transición inválida se rechaza y el estado no cambia; una válida se aplica |
+| [TestMoveProposal_KeepsTheTimeOfDayAndNeverOffersTheSameHourTwice](../tests/reservation_move_test.go) | Al pasar varias reservas a otro día, cada una recibe la hora libre más cercana a la suya y nunca dos la misma |
+| [TestMoveProposal_SaysWhyAReservationDoesNotFit](../tests/reservation_move_test.go) | Si el profesional no atiende ese día, la propuesta no trae hora y dice el motivo |
+| [TestMoveProposal_RefusesReservationsThatCannotBeMoved](../tests/reservation_move_test.go) | Una reserva cancelada (o terminada) no se puede mover: la propuesta lo dice |
+| [TestMoveConfirm_CreatesTheNewOnesAndMarksTheOriginals](../tests/reservation_move_test.go) | Confirmar crea las reservas nuevas, deja las originales en `RESCHEDULED`, conserva paciente y precio y avisa |
+| [TestMoveConfirm_IsAllOrNothing](../tests/reservation_move_test.go) | Si una de las horas no cabe, no cambia ninguna reserva ni se crea ninguna |
+| [TestMoveConfirm_AllowsAnotherHourOfTheSameDay](../tests/reservation_move_test.go) | Se puede pasar una reserva a otra hora del mismo día |
 | [TestOverbooking_OwnPermission](../tests/reservation_test.go) | El sobrecupo pasa por `reservation_overbooking` hasta el tope del día; por `reservation` no |
 | [TestOnline_HoldThenProcess](../tests/online_test.go) | La reserva online retiene la hora y `Process` resuelve paciente y pago en la petición |
 | [TestOnline_WithoutPaymentsPort](../tests/online_test.go) | Sin puerto de pagos el registro queda `done`, con paciente y sin `payment_url` |

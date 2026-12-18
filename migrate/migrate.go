@@ -45,6 +45,7 @@ func Migrate(conn ddl.Execer, ddlCompiler ddl.Compiler) error {
 		&appointmentbooking.WorkCalendarException{},
 		&appointmentbooking.Reservation{},
 		&appointmentbooking.ReservationOverbooking{},
+		&appointmentbooking.ReservationMove{},
 		&appointmentbooking.OnlineReservation{},
 		&appointmentbooking.ReservationExpiry{},
 		&appointmentbooking.ConflictRecompute{},
