@@ -143,7 +143,12 @@ func deskAsideCSS() *css.Stylesheet {
 		Part(ui.PartAsideHistFoot, widgetstyle.Row(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs)).
 		Part(ui.PartAsideHistCTA, widgetstyle.FontWeight(widgetstyle.WeightBold)).
 		Part(ui.PartAsideEmpty, widgetstyle.FontSize(widgetstyle.TextSm)).
-		Part(ui.PartAsideInfo, widgetstyle.IconBox(widgetstyle.IconMd), widgetstyle.KeepSize())
+		// La (i) es la de los formularios (tapinfotip): un glifo discreto con área de toque de 24 px, no un botón.
+		Part(ui.PartAsideInfo, widgetstyle.Interactive(widgetstyle.Bare), widgetstyle.As(widgetstyle.Subtle), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.FontSize(widgetstyle.TextSm), widgetstyle.HitArea(), widgetstyle.KeepSize()).
+		Cue(widget.Hover, ui.PartAsideInfo, widgetstyle.Glyph(widgetstyle.Accent)).
+		Cue(widget.Press, ui.PartAsideInfo, widgetstyle.Glyph(widgetstyle.Accent)).
+		Cue(widget.Focus, ui.PartAsideInfo, widgetstyle.As(widgetstyle.AccentOutline)).
+		Part(ui.PartAsideInfoIcon, widgetstyle.IconBox(widgetstyle.IconSm))
 	// El pie es el de crudview (crudfooter): una sola receta para el pie de toda pantalla de registros.
 	crudfooterbuildassets.Apply(s)
 	crudfooterbuildassets.ApplySave(s)

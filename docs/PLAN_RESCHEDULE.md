@@ -65,3 +65,7 @@ El pie de la columna de horas ya no es propio del mesón: es `crudfooter` (`webt
 | ✔ | Guardar la reserva abierta (antes «Guardar reserva» en la tarjeta izquierda). Ocupa el lugar de ✏ mientras hay una reserva abierta. |
 
 La selección queda fija desde que se pide la propuesta hasta confirmar o salir. Al pasar el cursor cada botón dice qué hace en ese momento.
+
+## Cambio de profesional en el traslado (2026-12-18)
+
+La propuesta y la orden aceptan `target_staff_id` (vacío = cada reserva sigue con su profesional). **Todo o nada:** si el profesional destino no ofrece el servicio de alguna reserva del lote, la lectura se rechaza entera con `ErrStaffLacksService`; no hay propuestas a medias. En el mesón el selector «Mismo profesional» aparece al revisar la propuesta y lista solo a quienes ofrecen todos los servicios del lote; si el servidor rechaza uno, la propuesta vuelve a como estaba. La reserva nueva queda con la oferta del profesional destino y conserva precio y pago de la original. Historia: `H-BOOKING-05` (pendiente, `appointment_booking/stories`).

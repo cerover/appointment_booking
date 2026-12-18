@@ -10,7 +10,7 @@ func (p *ReservationMove) Create(a crud.CurrentUser, tx crud.Tx, m *Module) (cru
 	if len(p.Items) == 0 {
 		return crud.RuleAnswer{}, ErrMissingArgs
 	}
-	created, originals, err := m.applyMove(m.repoOn(tx), tx, a.UserID, p.Items)
+	created, originals, err := m.applyMove(m.repoOn(tx), tx, a.UserID, p.TargetStaffId, p.Items)
 	if err != nil {
 		return crud.RuleAnswer{}, err
 	}

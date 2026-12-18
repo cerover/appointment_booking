@@ -17,6 +17,9 @@ funciones internas. El doble de la cola de llamadas externas es [queue_double_te
 | [TestMoveConfirm_CreatesTheNewOnesAndMarksTheOriginals](../tests/reservation_move_test.go) | Confirmar crea las reservas nuevas, deja las originales en `RESCHEDULED`, conserva paciente y precio y avisa |
 | [TestMoveConfirm_IsAllOrNothing](../tests/reservation_move_test.go) | Si una de las horas no cabe, no cambia ninguna reserva ni se crea ninguna |
 | [TestMoveConfirm_AllowsAnotherHourOfTheSameDay](../tests/reservation_move_test.go) | Se puede pasar una reserva a otra hora del mismo día |
+| [TestMoveProposal_ToAnotherProfessionalUsesTheirSchedule](../tests/reservation_move_test.go) | Pasar a otro profesional propone horas de la agenda de ese profesional |
+| [TestMoveProposal_RefusesAWholeBatchWhenTheProfessionalLacksTheService](../tests/reservation_move_test.go) | Si el profesional destino no ofrece el servicio de alguna reserva, se rechaza todo el lote (no hay propuesta a medias) |
+| [TestMoveConfirm_ToAnotherProfessionalCreatesTheReservationOnTheirOffer](../tests/reservation_move_test.go) | Confirmar el traslado a otro profesional deja la reserva nueva con la oferta de ese profesional y la original RESCHEDULED |
 | [TestOverbooking_OwnPermission](../tests/reservation_test.go) | El sobrecupo pasa por `reservation_overbooking` hasta el tope del día; por `reservation` no |
 | [TestOnline_HoldThenProcess](../tests/online_test.go) | La reserva online retiene la hora y `Process` resuelve paciente y pago en la petición |
 | [TestOnline_WithoutPaymentsPort](../tests/online_test.go) | Sin puerto de pagos el registro queda `done`, con paciente y sin `payment_url` |

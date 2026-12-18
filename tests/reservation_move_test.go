@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"strings"
 	"testing"
 
 	ab "github.com/veltylabs/appointment_booking"
@@ -154,4 +155,76 @@ func published(p *MockEventPublisher, topic string) bool {
 		}
 	}
 	return false
+}
+
+// scheduleStaff da a otro profesional una oferta del servicio service y el mismo horario de los lunes.
+func (e *env) scheduleStaff(staff, service string) string {
+	e.t.Helper()
+	cfg := &ab.EmployeeServiceConfig{Id: "cfg-" + staff + "-" + service, StaffId: staff, ServiceId: service, DurationMin: 30, IsActive: true}
+	e.must(e.create(cfg, &ab.EmployeeServiceConfig{}))
+	if service == "v1" {
+		e.must(e.create(&ab.WorkCalendarConfig{Id: "wc-" + staff, StaffId: staff, IsActive: true}, &ab.WorkCalendarConfig{}))
+		e.must(e.create(&ab.WorkCalendarBlock{Id: "b-" + staff, StaffId: staff, DayOfWeek: 1, StartMin: 540, EndMin: 1020}, &ab.WorkCalendarBlock{}))
+	}
+	return cfg.Id
+}
+
+func (e *env) proposeMoveTo(day, staff string, ids ...string) ([]ab.ReservationMoveItem, error) {
+	e.t.Helper()
+	filter := &ab.ReservationMoveProposal{TargetDay: day, TargetStaffId: staff, ReservationIds: ab.JoinMoveIDs(ids)}
+	var out ab.ReservationMoveProposalList
+	err := e.do(op("reservation_move_proposal", model.Read), &crud.ReadArgs{Limit: crud.MaxPage, Filter: filter}, &out)
+	if err != nil {
+		return nil, err
+	}
+	return out[0].Items, nil
+}
+
+func TestMoveProposal_ToAnotherProfessionalUsesTheirSchedule(t *testing.T) {
+	e := newEnv(t)
+	e.schedule(0)
+	e.mustBook("r1", 9*60)
+	e.scheduleStaff("s2", "v1")
+	next, day := e.nextMonday()
+
+	got, err := e.proposeMoveTo(day, "s2", "r1")
+
+	e.must(err)
+	if got[0].NewTime != int64(next)+9*3600 || got[0].Reason != "" {
+		t.Errorf("proposal = %+v, want 09:00 of the target day with the other professional", got[0])
+	}
+}
+
+func TestMoveProposal_RefusesAWholeBatchWhenTheProfessionalLacksTheService(t *testing.T) {
+	e := newEnv(t)
+	e.schedule(0)
+	e.mustBook("r1", 9*60)
+	e.scheduleStaff("s2", "other-service") // s2 does not offer v1
+	_, day := e.nextMonday()
+
+	_, err := e.proposeMoveTo(day, "s2", "r1")
+
+	if err == nil || !strings.Contains(err.Error(), ab.ErrStaffLacksService.Error()) {
+		t.Errorf("err = %v, want %q: a professional without the service gets no half proposal", err, ab.ErrStaffLacksService)
+	}
+}
+
+func TestMoveConfirm_ToAnotherProfessionalCreatesTheReservationOnTheirOffer(t *testing.T) {
+	e := newEnv(t)
+	e.schedule(0)
+	e.mustBook("r1", 9*60)
+	s2cfg := e.scheduleStaff("s2", "v1")
+	next, _ := e.nextMonday()
+
+	var out ab.ReservationMove
+	e.must(e.create(&ab.ReservationMove{Id: "mv1", TargetStaffId: "s2", Items: []ab.ReservationMoveItem{
+		{ReservationId: "r1", NewId: "r1b", NewTime: int64(next) + 9*3600},
+	}}, &out))
+
+	if got := e.reservation("r1b").EmployeeServiceConfigId; got != s2cfg {
+		t.Errorf("new reservation offer = %q, want %q (the other professional's)", got, s2cfg)
+	}
+	if e.status("r1") != ab.StatusRescheduled {
+		t.Errorf("original status = %s, want %s", e.status("r1"), ab.StatusRescheduled)
+	}
 }

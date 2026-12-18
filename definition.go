@@ -472,6 +472,9 @@ var ReservationMoveProposalModel = model.Definition{
 		// reservation_ids es el filtro: los ids de las reservas separados por MoveIDSeparator. Una lectura viaja en la
 		// consulta de la URL y ahí no cabe una lista; la respuesta (items) sí.
 		{Name: "reservation_ids", Type: model.Text(), OmitEmpty: true},
+		// target_staff_id: el profesional al que pasan. Vacío = cada reserva sigue con el suyo. Si no ofrece el servicio
+		// de alguna de las reservas, la lectura se rechaza entera con ErrStaffLacksService: no hay propuestas a medias.
+		{Name: "target_staff_id", Type: model.Text(), OmitEmpty: true},
 		{Name: "items", Type: model.StructSlice(&ReservationMoveItemModel), OmitEmpty: true},
 	},
 }
@@ -486,6 +489,7 @@ var ReservationMoveModel = model.Definition{
 		{Name: "id", Type: model.Text(), DB: &model.FieldDB{PK: true}, OmitEmpty: true},
 		{Name: "tenant_id", Type: model.Text(), NotNull: true, ServerOnly: true},
 		{Name: "items", Type: model.StructSlice(&ReservationMoveItemModel), NotNull: true},
+		{Name: "target_staff_id", Type: model.Text(), OmitEmpty: true}, // el profesional al que pasan; vacío = el mismo de cada reserva
 		{Name: "moved", Type: model.Int(), OmitEmpty: true, ServerOnly: true},
 		{Name: "actor_id", Type: model.Text(), OmitEmpty: true, ServerOnly: true},
 		{Name: "created_at", Type: model.NanoTime(), OmitEmpty: true, ServerOnly: true},

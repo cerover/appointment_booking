@@ -512,6 +512,7 @@ func (a *DeskAside) Render() *Element {
 					Show(DeriveBool(func() bool { return v.slotsHead.Get() != "" }), func() *Element {
 						return Div().Set(clsAsideSlotsHead.AsAttr()).BindText(v.slotsHead)
 					}),
+					Show(v.move.picking, func() *Element { return v.move.picker.Render() }),
 					Show(v.move.header, func() *Element {
 						return listselect.HeaderWithLead(&v.move.mode, v.shownIDs, NameDeskAside, v.infoButton())
 					}),

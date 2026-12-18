@@ -14,7 +14,7 @@ func (p *ReservationMoveProposal) Read(a crud.CurrentUser, filter *ReservationMo
 		return nil, ErrMissingArgs
 	}
 	ids := fmt.Split(filter.ReservationIds, MoveIDSeparator)
-	rows, err := m.proposeMove(m.repoOn(m.store), filter.TargetDay, ids)
+	rows, err := m.proposeMove(m.repoOn(m.store), filter.TargetDay, filter.TargetStaffId, ids)
 	if err != nil {
 		return nil, err
 	}

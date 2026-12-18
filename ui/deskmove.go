@@ -5,6 +5,7 @@ import (
 	"webtyp.com/components/calendarslider"
 	"webtyp.com/components/crudfooter"
 	"webtyp.com/components/listselect"
+	"webtyp.com/components/selectsearch"
 	"webtyp.com/crud"
 	. "webtyp.com/dom"
 	"webtyp.com/fmt"
@@ -19,14 +20,21 @@ import (
 )
 
 // PartAsideInfo es la (i) del contador: dice qué hacer según el estado, sin ocupar una línea propia.
-const PartAsideInfo = widget.Part("info")
+const (
+	PartAsideInfo     = widget.Part("info")
+	PartAsideInfoIcon = widget.Part("info-icon")
+)
 
-var clsAsideInfo = NameDeskAside.Class(PartAsideInfo)
+var (
+	clsAsideInfo     = NameDeskAside.Class(PartAsideInfo)
+	clsAsideInfoIcon = NameDeskAside.Class(PartAsideInfoIcon)
+)
 
 const (
 	textMoveEnter     lang.Text = "Select reservations to change their day"
 	textMoveHint      lang.Text = "Pick the new day in the calendar"
 	textMoveTo        lang.Text = "Move to"
+	textSameStaff     lang.Text = "Same professional"
 	textMoveConfirm   lang.Text = "Confirm the new days and times"
 	textMovePickTime  lang.Text = "Pick another time"
 	textMoveDone      lang.Text = "Reservations moved"
@@ -55,16 +63,20 @@ const (
 // que gobiernan el pie. La selección múltiple es listselect.Mode, la misma pieza que usa la lista de servicios, y el
 // pie es crudfooter, el mismo que dibuja crudview: aquí solo se dice qué significa cada pulsación.
 type deskMove struct {
-	mode    listselect.Mode
-	stage   moveStage
-	ids     []string // reservas elegidas, fijadas al pedir la propuesta
-	day     string   // día de destino
-	items   []ab.ReservationMoveItem
-	editing string        // reserva cuya hora se está eligiendo de nuevo
-	openID  *SignalString // id de la reserva abierta
-	hint    lang.Text     // qué hacer ahora; lo dice la (i) del contador
-	hintTip *SignalString // la misma frase, para pasar el cursor
-	header  *SignalBool   // el contador «k / N» se ve al elegir, no al revisar la propuesta
+	mode      listselect.Mode
+	stage     moveStage
+	ids       []string // reservas elegidas, fijadas al pedir la propuesta
+	day       string   // día de destino
+	items     []ab.ReservationMoveItem
+	editing   string                     // reserva cuya hora se está eligiendo de nuevo
+	openID    *SignalString              // id de la reserva abierta
+	prevStaff string                     // el profesional de la propuesta vigente, para volver si el servidor rechaza el nuevo
+	staff     string                     // profesional destino ("" = cada reserva sigue con el suyo)
+	picker    *selectsearch.SelectSearch // elige el profesional destino al revisar la propuesta
+	picking   *SignalBool                // el selector se ve solo al revisar
+	hint      lang.Text                  // qué hacer ahora; lo dice la (i) del contador
+	hintTip   *SignalString              // la misma frase, para pasar el cursor
+	header    *SignalBool                // el contador «k / N» se ve al elegir, no al revisar la propuesta
 
 	// Señales del pie (crudfooter): el modo y lo que cada botón necesita saber.
 	kind                                                             *SignalString
@@ -75,6 +87,18 @@ type deskMove struct {
 func (v *DeskView) initMove() {
 	m := &v.move
 	m.hintTip = NewString("")
+	m.picking = NewBool(false)
+	m.picker = &selectsearch.SelectSearch{
+		Placeholder: textSameStaff,
+		Clearable:   true,
+		OnSelect: func(id, _ string) {
+			v.move.prevStaff, v.move.staff = v.move.staff, id
+			if v.move.stage == moveReview { // la propuesta se pide de nuevo con el profesional elegido
+				v.proposeMoveTo(v.move.day)
+			}
+		},
+	}
+	m.picker.Init(nil)
 	m.header = NewBool(false)
 	m.kind = NewString(crudfooter.ModeNormal)
 	m.composing, m.open, m.hasRows, m.hasMulti = NewBool(false), NewBool(false), NewBool(false), NewBool(false)
@@ -180,6 +204,7 @@ func (v *DeskView) syncFooter() {
 	m.hasEdits.Set(m.stage == moveReview && v.readyCount() > 0)
 	m.saveOn.Set(v.reservationOpen() && kind == crudfooter.ModeNormal)
 	m.openID.Set(v.editingID)
+	m.picking.Set(m.stage == moveReview)
 	m.header.Set(m.stage != moveReview) // el contador nunca desaparece: cuenta lo que la lista muestra
 
 	var hint lang.Text
@@ -322,9 +347,55 @@ func (v *DeskView) moveOccupation() []calendarslider.OccupationDay {
 	return occ
 }
 
+// staffChoices son los profesionales que ofrecen TODOS los servicios de las reservas del lote: los únicos a los que
+// se puede pasar el lote entero. Uno que no ofrece alguno no aparece, y el servidor igual lo rechaza si llegara.
+func (v *DeskView) staffChoices() []selectsearch.SsOption {
+	var services []string
+	for _, id := range v.move.ids {
+		if r, ok := v.reservationOf(id); ok && !hasOptionID(serviceKeys(services), r.ServiceId) {
+			services = append(services, r.ServiceId)
+		}
+	}
+	var out []selectsearch.SsOption
+	for _, o := range v.offers {
+		if hasOptionID(out, o.StaffId) {
+			continue
+		}
+		all := true
+		for _, s := range services {
+			if !v.staffOffers(o.StaffId, s) {
+				all = false
+				break
+			}
+		}
+		if all {
+			out = append(out, selectsearch.SsOption{ID: o.StaffId, Label: input.FormatName(o.StaffName)})
+		}
+	}
+	return out
+}
+
+func serviceKeys(ids []string) []selectsearch.SsOption {
+	out := make([]selectsearch.SsOption, len(ids))
+	for i, id := range ids {
+		out[i] = selectsearch.SsOption{ID: id}
+	}
+	return out
+}
+
+func (v *DeskView) staffOffers(staffId, serviceId string) bool {
+	for _, o := range v.offers {
+		if o.StaffId == staffId && o.ServiceId == serviceId {
+			return true
+		}
+	}
+	return false
+}
+
 // endMove sale del traslado sin cambiar nada y vuelve a la lista normal del día.
 func (v *DeskView) endMove() {
-	v.move.stage, v.move.ids, v.move.items, v.move.editing, v.move.day = moveIdle, nil, nil, "", ""
+	v.move.stage, v.move.ids, v.move.items, v.move.editing, v.move.day, v.move.staff = moveIdle, nil, nil, "", "", ""
+	v.move.picker.Select("")
 	v.move.kind.Set(crudfooter.ModeNormal)
 	v.move.mode.SetDanger(false)
 	v.move.mode.SetOn(false)
@@ -340,12 +411,14 @@ func (v *DeskView) proposeMoveTo(day string) {
 	if len(v.move.ids) == 0 {
 		return
 	}
-	filter := &ab.ReservationMoveProposal{TargetDay: day, ReservationIds: ab.JoinMoveIDs(v.move.ids)}
+	filter := &ab.ReservationMoveProposal{TargetDay: day, TargetStaffId: v.move.staff, ReservationIds: ab.JoinMoveIDs(v.move.ids)}
 	list := ab.ReservationMoveProposalList{}
 	v.busy.Set(true)
 	readFiltered(v.caller, &ab.ReservationMoveProposal{}, filter, &list, func(err error) {
 		v.busy.Set(false)
 		if err != nil {
+			v.move.staff = v.move.prevStaff // el rechazo (p. ej. no ofrece el servicio) deja la propuesta como estaba
+			v.move.picker.Select(v.move.staff)
 			v.notifyErr(err)
 			return
 		}
@@ -353,6 +426,8 @@ func (v *DeskView) proposeMoveTo(day string) {
 			return
 		}
 		v.move.day, v.move.items, v.move.editing, v.move.stage = day, list[0].Items, "", moveReview
+		v.move.picker.SetOptions(v.staffChoices())
+		v.move.picker.Select(v.move.staff)
 		v.syncFooter()
 		v.rebuildReview()
 	})
@@ -370,7 +445,14 @@ func (v *DeskView) reservationOf(id string) (ab.DeskReservation, bool) {
 // rebuildReview dibuja la propuesta: por cada reserva, su hora de ahora → la nueva, o el motivo por el que no cabe.
 // Tocar una fila deja elegir otra hora libre del día de destino.
 func (v *DeskView) rebuildReview() {
-	v.slotsHead.Set(lang.Translate(textMoveTo).String() + " " + formatDateHuman(v.move.day))
+	head := lang.Translate(textMoveTo).String() + " " + formatDateHuman(v.move.day)
+	for _, o := range v.offers {
+		if v.move.staff != "" && o.StaffId == v.move.staff {
+			head += " · " + input.FormatName(o.StaffName)
+			break
+		}
+	}
+	v.slotsHead.Set(head)
 	rows := make([]*Element, 0, len(v.move.items)+1)
 	for i := range v.move.items {
 		rows = append(rows, v.buildReviewRow(i))
@@ -461,7 +543,7 @@ func (v *DeskView) chooseMoveTime(start int64) {
 // confirmMove envía la orden: el módulo crea las reservas nuevas y marca las originales en una sola transacción.
 // Las que no tienen hora propuesta no se envían y quedan como estaban.
 func (v *DeskView) confirmMove() {
-	order := &ab.ReservationMove{Id: v.ids.NewID()}
+	order := &ab.ReservationMove{Id: v.ids.NewID(), TargetStaffId: v.move.staff}
 	for _, it := range v.move.items {
 		if it.NewTime > 0 {
 			order.Items = append(order.Items, ab.ReservationMoveItem{ReservationId: it.ReservationId, NewId: v.ids.NewID(), NewTime: it.NewTime})
@@ -488,6 +570,6 @@ func (v *DeskView) confirmMove() {
 func (v *DeskView) infoButton() *Element {
 	return Button().Attr("type", "button").Set(clsAsideInfo.AsAttr()).
 		BindAttr("title", v.move.hintTip).BindAttr("aria-label", v.move.hintTip).
-		Child(circleinfo.Ref.Render(string(clsAsideInfo))).
+		Child(circleinfo.Ref.Render(string(clsAsideInfoIcon))).
 		OnClick(func(Event) { v.notifyText(msgtype.Info, v.move.hint) })
 }

@@ -1527,6 +1527,7 @@ func (m *ReservationMoveItem) Validate(action byte) error {
 type ReservationMoveProposal struct {
 	TargetDay string
 	ReservationIds string
+	TargetStaffId string
 	Items []ReservationMoveItem
 }
 
@@ -1534,13 +1535,14 @@ func (m *ReservationMoveProposal) ModelName() string { return "reservation_move_
 
 func (m *ReservationMoveProposal) Schema() []model.Field { return ReservationMoveProposalModel.Fields }
 
-func (m *ReservationMoveProposal) Pointers() []any { return []any{&m.TargetDay, &m.ReservationIds, &m.Items} }
+func (m *ReservationMoveProposal) Pointers() []any { return []any{&m.TargetDay, &m.ReservationIds, &m.TargetStaffId, &m.Items} }
 
 func (m *ReservationMoveProposal) IsNil() bool { return m == nil }
 
 func (m *ReservationMoveProposal) EncodeFields(w model.FieldWriter) {
 	if m.TargetDay != "" { w.String("target_day", m.TargetDay) }
 	if m.ReservationIds != "" { w.String("reservation_ids", m.ReservationIds) }
+	if m.TargetStaffId != "" { w.String("target_staff_id", m.TargetStaffId) }
 	if len(m.Items) != 0 {
 		{
 			arr := w.Array("items", len(m.Items))
@@ -1554,6 +1556,7 @@ func (m *ReservationMoveProposal) EncodeFields(w model.FieldWriter) {
 func (m *ReservationMoveProposal) DecodeFields(r model.FieldReader) {
 	if v, ok := r.String("target_day"); ok { m.TargetDay = v }
 	if v, ok := r.String("reservation_ids"); ok { m.ReservationIds = v }
+	if v, ok := r.String("target_staff_id"); ok { m.TargetStaffId = v }
 	if arr, ok := r.Array("items"); ok {
 		n := arr.Len()
 		m.Items = make([]ReservationMoveItem, n)
@@ -1583,6 +1586,7 @@ type ReservationMove struct {
 	Id string
 	TenantId string
 	Items []ReservationMoveItem
+	TargetStaffId string
 	Moved int64
 	ActorId string
 	CreatedAt time.Nano
@@ -1592,7 +1596,7 @@ func (m *ReservationMove) ModelName() string { return "reservation_move" }
 
 func (m *ReservationMove) Schema() []model.Field { return ReservationMoveModel.Fields }
 
-func (m *ReservationMove) Pointers() []any { return []any{&m.Id, &m.TenantId, &m.Items, &m.Moved, &m.ActorId, (*int64)(&m.CreatedAt)} }
+func (m *ReservationMove) Pointers() []any { return []any{&m.Id, &m.TenantId, &m.Items, &m.TargetStaffId, &m.Moved, &m.ActorId, (*int64)(&m.CreatedAt)} }
 
 func (m *ReservationMove) IsNil() bool { return m == nil }
 
@@ -1605,6 +1609,7 @@ func (m *ReservationMove) EncodeFields(w model.FieldWriter) {
 				arr.Object(&x)
 			}
 		}
+	if m.TargetStaffId != "" { w.String("target_staff_id", m.TargetStaffId) }
 	if m.Moved != 0 { w.Int("moved", m.Moved) }
 	if m.ActorId != "" { w.String("actor_id", m.ActorId) }
 	if m.CreatedAt != 0 { w.Int("created_at", int64(m.CreatedAt)) }
@@ -1620,6 +1625,7 @@ func (m *ReservationMove) DecodeFields(r model.FieldReader) {
 			arr.Object(i, &m.Items[i])
 		}
 	}
+	if v, ok := r.String("target_staff_id"); ok { m.TargetStaffId = v }
 	if v, ok := r.Int("moved"); ok { m.Moved = v }
 	if v, ok := r.String("actor_id"); ok { m.ActorId = v }
 	if v, ok := r.Int("created_at"); ok { m.CreatedAt = time.Nano(v) }
@@ -1645,6 +1651,7 @@ var ReservationMove_ = struct {
 	Id string
 	TenantId string
 	Items string
+	TargetStaffId string
 	Moved string
 	ActorId string
 	CreatedAt string
@@ -1652,6 +1659,7 @@ var ReservationMove_ = struct {
 	Id: "id",
 	TenantId: "tenant_id",
 	Items: "items",
+	TargetStaffId: "target_staff_id",
 	Moved: "moved",
 	ActorId: "actor_id",
 	CreatedAt: "created_at",

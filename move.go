@@ -14,6 +14,9 @@ const MoveIDSeparator = ","
 // fieldTargetDay es el campo target_day de reservation_move_proposal, para señalarlo en un error.
 const fieldTargetDay = "target_day"
 
+// fieldTargetStaff es el campo target_staff_id, para señalarlo en un error.
+const fieldTargetStaff = "target_staff_id"
+
 // moveSpan es un tramo ya ofrecido a otra reserva del mismo lote: dos propuestas del mismo profesional no se pisan.
 type moveSpan struct {
 	staffId    string
@@ -23,7 +26,7 @@ type moveSpan struct {
 // proposeMove responde, para cada reserva de ids, la hora libre del día targetDay más cercana a su hora original
 // (o el motivo por el que no cabe). No escribe. Las reservas se atienden de la más temprana a la más tardía y
 // cada hora ofrecida deja de estar disponible para las siguientes.
-func (m *Module) proposeMove(r *Repository, targetDay string, ids []string) ([]ReservationMoveItem, error) {
+func (m *Module) proposeMove(r *Repository, targetDay, targetStaff string, ids []string) ([]ReservationMoveItem, error) {
 	dayFrom, dayTo, err := m.zone.Day(targetDay)
 	if err != nil {
 		return nil, &model.FieldError{Field: fieldTargetDay, Err: ErrMissingArgs}
@@ -45,6 +48,11 @@ func (m *Module) proposeMove(r *Repository, targetDay string, ids []string) ([]R
 			list[j], list[j-1] = list[j-1], list[j]
 		}
 	}
+	for _, res := range list { // todo o nada: un doctor que no ofrece algún servicio no recibe un lote a medias
+		if _, err := m.targetOffer(r, res, targetStaff); err != nil {
+			return nil, err
+		}
+	}
 	var offered []moveSpan
 	out := make([]ReservationMoveItem, 0, len(list))
 	for _, res := range list {
@@ -54,7 +62,7 @@ func (m *Module) proposeMove(r *Repository, targetDay string, ids []string) ([]R
 			out = append(out, item)
 			continue
 		}
-		cfg, err := r.GetEmployeeServiceConfig(res.EmployeeServiceConfigId)
+		cfg, err := m.targetOffer(r, res, targetStaff)
 		if err != nil {
 			return nil, err
 		}
@@ -89,6 +97,28 @@ func (m *Module) proposeMove(r *Repository, targetDay string, ids []string) ([]R
 	return out, nil
 }
 
+// targetOffer es la oferta (profesional + servicio) con la que queda la reserva: la suya si no se pide otro profesional,
+// o la que ese profesional tiene del mismo servicio. Sin ella devuelve ErrStaffLacksService.
+func (m *Module) targetOffer(r *Repository, res Reservation, targetStaff string) (EmployeeServiceConfig, error) {
+	cfg, err := r.GetEmployeeServiceConfig(res.EmployeeServiceConfigId)
+	if err != nil {
+		return EmployeeServiceConfig{}, err
+	}
+	if targetStaff == "" || targetStaff == cfg.StaffId {
+		return cfg, nil
+	}
+	offers, err := r.ListEmployeeServiceConfigByStaff(targetStaff)
+	if err != nil {
+		return EmployeeServiceConfig{}, err
+	}
+	for _, o := range offers {
+		if o.ServiceId == cfg.ServiceId && o.IsActive {
+			return o, nil
+		}
+	}
+	return EmployeeServiceConfig{}, &model.FieldError{Field: fieldTargetStaff, Err: ErrStaffLacksService}
+}
+
 func overlapsOffered(offered []moveSpan, staffId string, s TimeSlot) bool {
 	for _, o := range offered {
 		if o.staffId == staffId && s.StartUtc < o.end && o.start < s.EndUtc {
@@ -101,7 +131,7 @@ func overlapsOffered(offered []moveSpan, staffId string, s TimeSlot) bool {
 // applyMove crea las reservas nuevas y marca las originales RESCHEDULED dentro de la transacción tx. La original se
 // libera primero para que un cambio dentro del mismo día pueda usar su propia hora. Devuelve lo creado y lo marcado
 // para avisarlo; si algo falla devuelve el error y quien llama deja que la transacción se deshaga entera.
-func (m *Module) applyMove(r *Repository, tx crud.Tx, actorId string, items []ReservationMoveItem) (created, originals []Reservation, err error) {
+func (m *Module) applyMove(r *Repository, tx crud.Tx, actorId, targetStaff string, items []ReservationMoveItem) (created, originals []Reservation, err error) {
 	for _, it := range items {
 		if it.ReservationId == "" || it.NewId == "" || it.NewTime == 0 {
 			return nil, nil, ErrMissingArgs
@@ -110,8 +140,12 @@ func (m *Module) applyMove(r *Repository, tx crud.Tx, actorId string, items []Re
 		if err != nil {
 			return nil, nil, err
 		}
+		offer, err := m.targetOffer(r, orig, targetStaff)
+		if err != nil {
+			return nil, nil, err
+		}
 		res := Reservation{
-			Id: it.NewId, TenantId: orig.TenantId, ClientId: orig.ClientId, EmployeeServiceConfigId: orig.EmployeeServiceConfigId,
+			Id: it.NewId, TenantId: orig.TenantId, ClientId: orig.ClientId, EmployeeServiceConfigId: offer.Id,
 			ReservationTime: it.NewTime, Origin: OriginCounter, RescheduledFromId: orig.Id, Notes: orig.Notes,
 			CreatorUserId: actorId, UpdatedAt: time.NowNano(),
 		}

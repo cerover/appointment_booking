@@ -22,6 +22,7 @@ const (
 	ErrCalendarConfigNotFound    model.NotFound = "no calendar config for this professional"
 	ErrSlotTaken                 model.Conflict = "slot taken"
 	ErrNoFreeSlot                model.Conflict = "no free time on that day"
+	ErrStaffLacksService         model.Conflict = "that professional does not offer the service of every marked reservation"
 	ErrMissingArgs               model.Invalid  = "missing args"
 	ErrInvalidBlock              model.Invalid  = "appointment_booking: start_min must be < end_min and both within 0..1439"
 	ErrBlocksOverlap             model.Invalid  = "appointment_booking: two blocks of the same day overlap"
