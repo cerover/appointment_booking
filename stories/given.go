@@ -29,7 +29,7 @@ var (
 	clsWeekBand      = weekgrid.ClsBand
 	clsFlowAction    = bookingui.NameBookingFlow.Class(bookingui.PartFlowAction)
 	clsTargetRow     = targetlist.NameTargetList.Class(targetlist.PartRow)
-	clsAsideTab      = bookingui.NameDeskAside.Class(bookingui.PartAsideTab)
+	clsDeskHistLink  = bookingui.NameDeskView.Class(bookingui.PartDeskHistLink)
 	clsAsideSpecChip = bookingui.NameDeskAside.Class(bookingui.PartAsideSpecChip)
 	clsAsideSlotFree = bookingui.NameDeskAside.Class(bookingui.PartAsideSlotFree)
 	clsAsideSlotRow  = bookingui.NameDeskAside.Class(bookingui.PartAsideSlotRow)
@@ -37,8 +37,7 @@ var (
 	clsDeskPrimary   = bookingui.NameDeskView.Class(bookingui.PartDeskPrimary)
 	clsDeskViewer    = bookingui.NameDeskView.Class(bookingui.PartDeskViewer)
 	clsSelectHeader  = selectsearch.ClsSsHeader
-	clsSelectOption     = selectsearch.ClsSsOption
-	clsAsideServiceLine = bookingui.NameDeskAside.Class(bookingui.PartAsideServiceLine)
+	clsSelectOption  = selectsearch.ClsSsOption
 
 	textContinue       = lang.Translate("Continue").String()
 	textConfirmBooking = lang.Translate("Confirm booking").String()
@@ -47,7 +46,6 @@ var (
 	textTimeJustTaken  = lang.Translate("That time was just taken").String()
 	textDeskSaved      = lang.Translate("Reservation saved").String()
 	textDeskHistory    = lang.Translate("History").String()
-	textDeskClear      = lang.Translate("Clear filters").String()
 )
 
 // Given es lo que las historias de appointment_booking necesitan de otros dominios, armado por la app.
@@ -117,16 +115,19 @@ func PickSpecialtyOnDesk(ses *apptest.Session, text string) {
 }
 
 // PickServiceOnDesk elige el servicio text en el selector del panel de recepción.
+// El selector de servicio es el segundo (el del profesional va primero) y puede estar ya abierto: elegir un área lo abre solo.
 func PickServiceOnDesk(ses *apptest.Session, text string) {
-	ses.Find(clsSelectHeader).Click()
+	if ses.Find(clsSelectOption).WithText(text).Count() == 0 {
+		ses.Find(clsSelectHeader).Nth(1).Click()
+	}
 	ses.Find(clsSelectOption).WithText(text).Click()
 }
 
-// ExpectServiceOnDesk elige el servicio name en recepción y comprueba que la línea del servicio elegido muestra cada texto.
+// ExpectServiceOnDesk elige el servicio name en recepción y comprueba que el selector de servicio muestra cada texto.
 func ExpectServiceOnDesk(ses *apptest.Session, name string, texts ...string) {
 	PickServiceOnDesk(ses, name)
 	for _, t := range texts {
-		ses.Find(clsAsideServiceLine).WithText(t).ExpectVisible()
+		ses.Find(clsSelectHeader).Nth(1).WithText(t).ExpectVisible()
 	}
 }
 

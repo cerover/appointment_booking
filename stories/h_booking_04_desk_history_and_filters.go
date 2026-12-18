@@ -38,8 +38,8 @@ var DeskHistoryAndCooperativeFilters = apptest.Story[Given]{
 		admin.Find(clsDeskPrimary).Click()
 		admin.ExpectPageText(textDeskSaved)
 
-		// 2. Limpiar filtros → abrir pestaña «Historial del paciente» → ver la reserva recién creada (D2, D7).
-		admin.Find(clsAsideTab).WithText(textDeskHistory).Click()
+		// 2. Limpiar filtros → abrir el historial del paciente (enlace que abre el diálogo) → ver la reserva recién creada (D2, D7).
+		admin.Find(clsDeskHistLink).WithText(textDeskHistory).Click()
 		admin.Find(clsAsideHistRow).WithText("Consulta médica").ExpectVisible()
 
 		// 3. Tocar la visita del historial («Reservar de nuevo →»): aplica filtros en la agenda y permite elegir hora libre (D7).

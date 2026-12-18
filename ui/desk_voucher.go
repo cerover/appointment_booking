@@ -3,6 +3,7 @@ package ui
 import (
 	"webtyp.com/document"
 	"webtyp.com/fmt"
+	"webtyp.com/input"
 	"webtyp.com/lang"
 	"webtyp.com/time"
 )
@@ -68,15 +69,15 @@ func (d VoucherData) Document() *document.Doc {
 	}
 	label := func(t lang.Text) string { return lang.Translate(t).String() }
 
-	patient := val(d.PatientName)
+	patient := val(input.FormatName(d.PatientName))
 	if d.PatientDoc != "" {
-		patient += " (" + d.PatientDoc + ")"
+		patient += " (" + input.FormatRUT(d.PatientDoc) + ")"
 	}
 	when := joinDot(d.DateLabel, d.TimeLabel)
 	if when != "" && d.DurationMin > 0 {
 		when += " (" + fmt.Convert(d.DurationMin).String() + " min)"
 	}
-	prof := val(d.StaffName)
+	prof := val(input.FormatName(d.StaffName))
 	if d.Specialty != "" {
 		prof += " (" + d.Specialty + ")"
 	}

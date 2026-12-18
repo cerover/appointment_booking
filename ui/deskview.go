@@ -2,6 +2,7 @@ package ui
 
 import (
 	ab "github.com/veltylabs/appointment_booking"
+	"webtyp.com/components/anchorpopover"
 	"webtyp.com/components/calendarslider"
 	"webtyp.com/components/mediaviewer"
 	"webtyp.com/components/selectsearch"
@@ -12,6 +13,7 @@ import (
 	"webtyp.com/events"
 	"webtyp.com/fmt"
 	. "webtyp.com/html"
+	"webtyp.com/input"
 	"webtyp.com/lang"
 	"webtyp.com/model"
 	"webtyp.com/msgtype"
@@ -44,42 +46,39 @@ const (
 	PartDeskToggle      = widget.Part("toggle")
 	PartDeskSubtle      = widget.Part("subtle")
 	PartDeskOpenForm    = widget.Part("openform")
+	PartDeskHistLink    = widget.Part("hist-link")
+	PartDeskSearch      = widget.Part("search")
+	PartDeskChipTop     = widget.Part("chip-top")
 
-	PartAsideTabs        = widget.Part("tabs")
-	PartAsideTab         = widget.Part("tab")
-	PartAsideBadge       = widget.Part("badge")
-	PartAsidePane        = widget.Part("pane")
-	PartAsideFilters     = widget.Part("filters")
-	PartAsideFilterTop   = widget.Part("filter-top")
-	PartAsideSpecChips   = widget.Part("spec-chips")
-	PartAsideSpecChip    = widget.Part("spec-chip")
-	PartAsideClearLink   = widget.Part("clear-link")
-	PartAsideCoopGrid    = widget.Part("coop-grid")
-	PartAsideAgenda      = widget.Part("agenda")
-	PartAsideCalendar    = widget.Part("calendar")
-	PartAsideSlotsCol    = widget.Part("slots-col")
-	PartAsideSlotsHead   = widget.Part("slots-head")
-	PartAsideSlotsList   = widget.Part("slots-list")
-	PartAsideSlotRow     = widget.Part("slot-row")
-	PartAsideSlotFree    = widget.Part("slot-free")
-	PartAsideSlotTime    = widget.Part("slot-time")
-	PartAsideSlotBody    = widget.Part("slot-body")
-	PartAsideSlotName    = widget.Part("slot-name")
-	PartAsideSlotMeta    = widget.Part("slot-meta")
-	PartAsideServiceLine = widget.Part("service-line")
-	PartAsideSlotTags    = widget.Part("slot-tags")
-	PartAsideTag         = widget.Part("tag")
-	PartAsideTagOk       = widget.Part("tag-ok")
-	PartAsideTagWarn     = widget.Part("tag-warn")
-	PartAsideTagDanger   = widget.Part("tag-danger")
-	PartAsideTagDone     = widget.Part("tag-done")
-	PartAsideHistBar     = widget.Part("hist-bar")
-	PartAsideHistList    = widget.Part("hist-list")
-	PartAsideHistRow     = widget.Part("hist-row")
-	PartAsideHistTop     = widget.Part("hist-top")
-	PartAsideHistFoot    = widget.Part("hist-foot")
-	PartAsideHistCTA     = widget.Part("hist-cta")
-	PartAsideEmpty       = widget.Part("empty")
+	PartAsideFilters   = widget.Part("filters")
+	PartAsideFilterTop = widget.Part("filter-top")
+	PartAsideSpecChips = widget.Part("spec-chips")
+	PartAsideSpecChip  = widget.Part("spec-chip")
+	PartAsideCoopGrid  = widget.Part("coop-grid")
+	PartAsideAgenda    = widget.Part("agenda")
+	PartAsideCalendar  = widget.Part("calendar")
+	PartAsideSlotsCol  = widget.Part("slots-col")
+	PartAsideSlotsHead = widget.Part("slots-head")
+	PartAsideSlotsList = widget.Part("slots-list")
+	PartAsideSlotRow   = widget.Part("slot-row")
+	PartAsideSlotFree  = widget.Part("slot-free")
+	PartAsideSlotTime  = widget.Part("slot-time")
+	PartAsideSlotBody  = widget.Part("slot-body")
+	PartAsideSlotName  = widget.Part("slot-name")
+	PartAsideSlotMeta  = widget.Part("slot-meta")
+	PartAsideSlotTags  = widget.Part("slot-tags")
+	PartAsideTag       = widget.Part("tag")
+	PartAsideTagOk     = widget.Part("tag-ok")
+	PartAsideTagWarn   = widget.Part("tag-warn")
+	PartAsideTagDanger = widget.Part("tag-danger")
+	PartAsideTagDone   = widget.Part("tag-done")
+	PartAsideHistBar   = widget.Part("hist-bar")
+	PartAsideHistList  = widget.Part("hist-list")
+	PartAsideHistRow   = widget.Part("hist-row")
+	PartAsideHistTop   = widget.Part("hist-top")
+	PartAsideHistFoot  = widget.Part("hist-foot")
+	PartAsideHistCTA   = widget.Part("hist-cta")
+	PartAsideEmpty     = widget.Part("empty")
 )
 
 var (
@@ -100,50 +99,43 @@ var (
 	clsDeskToggle      = NameDeskView.Class(PartDeskToggle)
 	clsDeskSubtle      = NameDeskView.Class(PartDeskSubtle)
 	clsDeskOpenForm    = NameDeskView.Class(PartDeskOpenForm)
+	clsDeskHistLink    = NameDeskView.Class(PartDeskHistLink)
+	clsDeskSearch      = NameDeskView.Class(PartDeskSearch)
+	clsDeskChipTop     = NameDeskView.Class(PartDeskChipTop)
 
-	clsAsideRoot        = NameDeskAside.Root()
-	clsAsideTabs        = NameDeskAside.Class(PartAsideTabs)
-	clsAsideTab         = NameDeskAside.Class(PartAsideTab)
-	clsAsideBadge       = NameDeskAside.Class(PartAsideBadge)
-	clsAsidePane        = NameDeskAside.Class(PartAsidePane)
-	clsAsideFilters     = NameDeskAside.Class(PartAsideFilters)
-	clsAsideFilterTop   = NameDeskAside.Class(PartAsideFilterTop)
-	clsAsideSpecChips   = NameDeskAside.Class(PartAsideSpecChips)
-	clsAsideSpecChip    = NameDeskAside.Class(PartAsideSpecChip)
-	clsAsideClearLink   = NameDeskAside.Class(PartAsideClearLink)
-	clsAsideCoopGrid    = NameDeskAside.Class(PartAsideCoopGrid)
-	clsAsideAgenda      = NameDeskAside.Class(PartAsideAgenda)
-	clsAsideCalendar    = NameDeskAside.Class(PartAsideCalendar)
-	clsAsideSlotsCol    = NameDeskAside.Class(PartAsideSlotsCol)
-	clsAsideSlotsHead   = NameDeskAside.Class(PartAsideSlotsHead)
-	clsAsideSlotsList   = NameDeskAside.Class(PartAsideSlotsList)
-	clsAsideSlotRow     = NameDeskAside.Class(PartAsideSlotRow)
-	clsAsideSlotFree    = NameDeskAside.Class(PartAsideSlotFree)
-	clsAsideSlotTime    = NameDeskAside.Class(PartAsideSlotTime)
-	clsAsideSlotBody    = NameDeskAside.Class(PartAsideSlotBody)
-	clsAsideSlotName    = NameDeskAside.Class(PartAsideSlotName)
-	clsAsideSlotMeta    = NameDeskAside.Class(PartAsideSlotMeta)
-	clsAsideServiceLine = NameDeskAside.Class(PartAsideServiceLine)
-	clsAsideSlotTags    = NameDeskAside.Class(PartAsideSlotTags)
-	clsAsideTag         = NameDeskAside.Class(PartAsideTag)
-	clsAsideTagOk       = NameDeskAside.Class(PartAsideTagOk)
-	clsAsideTagWarn     = NameDeskAside.Class(PartAsideTagWarn)
-	clsAsideTagDanger   = NameDeskAside.Class(PartAsideTagDanger)
-	clsAsideTagDone     = NameDeskAside.Class(PartAsideTagDone)
-	clsAsideHistBar     = NameDeskAside.Class(PartAsideHistBar)
-	clsAsideHistList    = NameDeskAside.Class(PartAsideHistList)
-	clsAsideHistRow     = NameDeskAside.Class(PartAsideHistRow)
-	clsAsideHistTop     = NameDeskAside.Class(PartAsideHistTop)
-	clsAsideHistFoot    = NameDeskAside.Class(PartAsideHistFoot)
-	clsAsideHistCTA     = NameDeskAside.Class(PartAsideHistCTA)
-	clsAsideEmpty       = NameDeskAside.Class(PartAsideEmpty)
+	clsAsideRoot      = NameDeskAside.Root()
+	clsAsideFilters   = NameDeskAside.Class(PartAsideFilters)
+	clsAsideFilterTop = NameDeskAside.Class(PartAsideFilterTop)
+	clsAsideSpecChips = NameDeskAside.Class(PartAsideSpecChips)
+	clsAsideSpecChip  = NameDeskAside.Class(PartAsideSpecChip)
+	clsAsideCoopGrid  = NameDeskAside.Class(PartAsideCoopGrid)
+	clsAsideAgenda    = NameDeskAside.Class(PartAsideAgenda)
+	clsAsideCalendar  = NameDeskAside.Class(PartAsideCalendar)
+	clsAsideSlotsCol  = NameDeskAside.Class(PartAsideSlotsCol)
+	clsAsideSlotsHead = NameDeskAside.Class(PartAsideSlotsHead)
+	clsAsideSlotsList = NameDeskAside.Class(PartAsideSlotsList)
+	clsAsideSlotRow   = NameDeskAside.Class(PartAsideSlotRow)
+	clsAsideSlotFree  = NameDeskAside.Class(PartAsideSlotFree)
+	clsAsideSlotTime  = NameDeskAside.Class(PartAsideSlotTime)
+	clsAsideSlotBody  = NameDeskAside.Class(PartAsideSlotBody)
+	clsAsideSlotName  = NameDeskAside.Class(PartAsideSlotName)
+	clsAsideSlotMeta  = NameDeskAside.Class(PartAsideSlotMeta)
+	clsAsideSlotTags  = NameDeskAside.Class(PartAsideSlotTags)
+	clsAsideTag       = NameDeskAside.Class(PartAsideTag)
+	clsAsideTagOk     = NameDeskAside.Class(PartAsideTagOk)
+	clsAsideTagWarn   = NameDeskAside.Class(PartAsideTagWarn)
+	clsAsideTagDanger = NameDeskAside.Class(PartAsideTagDanger)
+	clsAsideTagDone   = NameDeskAside.Class(PartAsideTagDone)
+	clsAsideHistBar   = NameDeskAside.Class(PartAsideHistBar)
+	clsAsideHistList  = NameDeskAside.Class(PartAsideHistList)
+	clsAsideHistRow   = NameDeskAside.Class(PartAsideHistRow)
+	clsAsideHistTop   = NameDeskAside.Class(PartAsideHistTop)
+	clsAsideHistFoot  = NameDeskAside.Class(PartAsideHistFoot)
+	clsAsideHistCTA   = NameDeskAside.Class(PartAsideHistCTA)
+	clsAsideEmpty     = NameDeskAside.Class(PartAsideEmpty)
 )
 
 const (
-	deskTabAgenda  = "agenda"
-	deskTabHistory = "history"
-
-	textDeskVoucher       lang.Text = "Voucher"
 	textDeskHistory       lang.Text = "History"
 	textDeskAll           lang.Text = "All"
 	textDeskClearFilters  lang.Text = "Clear filters"
@@ -165,7 +157,6 @@ const (
 	textDeskEmail         lang.Text = "Email"
 	textDeskEmailHelp     lang.Text = "Sends the voucher and preparation instructions to the patient's email on save. Disabled when the patient has no email."
 	textDeskOverbookBtn   lang.Text = "+ Overbook"
-	textDeskClear         lang.Text = "Clear"
 	textDeskAvailable     lang.Text = "Available"
 	textDeskOnlineTag     lang.Text = "Online"
 	textDeskPaidTag       lang.Text = "Paid"
@@ -182,7 +173,7 @@ const (
 // DeskView es la pantalla única de recepción (v3):
 //   - Tarjeta izquierda (PrimaryCard): buscador compacto de paciente (+ OpenForm), visor PDF en vivo del comprobante
 //     (resumen único, sin duplicación), observación interna ⓘ, condición y barra de 1 clic (Guardar · Caja · Imprimir · Correo).
-//   - Tarjeta derecha (SecondaryCard): 2 pestañas (Agenda · Historial del paciente), 3 filtros cooperativos arriba
+//   - Tarjeta derecha (SecondaryCard): agenda directa sin pestañas (el historial del paciente es un enlace que abre un diálogo), 3 filtros cooperativos arriba
 //     y Calendario | Lista de horas lado a lado abajo.
 type DeskView struct {
 	Element
@@ -219,7 +210,7 @@ type DeskView struct {
 	patientEmail  string
 
 	// Señales reactivas
-	activeTab    *SignalString
+	histPopover  *anchorpopover.AnchorPopover
 	notes        *SignalString
 	condition    *SignalString
 	busy         *SignalBool
@@ -244,7 +235,6 @@ type DeskView struct {
 
 	// Controles cooperativos y visor único (mediaviewer)
 	svcPicker *selectsearch.SelectSearch
-	svcLine   *SignalString
 	proPicker *selectsearch.SelectSearch
 	viewer    *mediaviewer.MediaViewer
 	voucher   document.Renderer
@@ -287,14 +277,12 @@ func NewDeskView(caller router.Caller, zone time.Zone, ids model.IDGenerator, st
 		ids:          ids,
 		steps:        steps,
 		notices:      notices,
-		activeTab:    NewString(deskTabAgenda),
 		notes:        NewString(""),
 		condition:    NewString(ab.StatusPending),
 		busy:         NewBool(false),
 		showOpenForm: NewBool(false),
 		histCount:    NewString("0"),
 		slotsHead:    NewString(""),
-		svcLine:      NewString(""),
 		selectedSlot: NewString(""),
 		autoCashier:  NewBool(steps.CashierEnabled),
 		autoPrint:    NewBool(steps.PrinterEnabled),
@@ -327,6 +315,9 @@ func NewDeskView(caller router.Caller, zone time.Zone, ids model.IDGenerator, st
 			v.staffID = id
 			v.syncCooperativeFilters()
 			v.reloadAgenda()
+			if id != "" {
+				v.guideFilters()
+			}
 		},
 	}
 	v.proPicker.Init(nil)
@@ -368,7 +359,7 @@ func (v *DeskView) Activate() {
 }
 
 // Render construye el panel único v3: dos tarjetas separadas visualmente —
-// izquierda (paciente + visor único mediaviewer + nota interna/acciones) y derecha (pestañas + filtros + agenda).
+// izquierda (paciente + visor único mediaviewer + nota interna/acciones) y derecha (filtros + agenda).
 func (v *DeskView) Render() *Element {
 	// Reiniciar señales de nodos al remontar (regla Deck).
 	v.patientSlot = NewNodes()
@@ -384,24 +375,6 @@ func (v *DeskView) Render() *Element {
 
 	noteInput := Input("text").Set(clsDeskInput.AsAttr()).Attr("name", "desk-internal-note").Bind(v.notes)
 	condTitle := Span().Text(lang.Translate(textDeskCondition).String())
-
-	tabVoucher := Button().Attr("type", "button").
-		Set(clsAsideTab.AsAttr()).
-		BindStateFunc(widget.Current, func() bool { return v.activeTab.Get() == deskTabAgenda }).
-		Text(lang.Translate(textDeskVoucher).String()).
-		OnClick(func(Event) { v.activeTab.Set(deskTabAgenda) })
-
-	tabHistory := Button().Attr("type", "button").
-		Set(clsAsideTab.AsAttr()).
-		BindStateFunc(widget.Current, func() bool { return v.activeTab.Get() == deskTabHistory }).
-		Child(
-			Span().Text(lang.Translate(textDeskHistory).String()),
-			Span().Set(clsAsideBadge.AsAttr()).BindText(v.histCount),
-		).
-		OnClick(func(Event) {
-			v.activeTab.Set(deskTabHistory)
-			v.rebuildHistoryView()
-		})
 
 	voucherPane := Div().Set(clsDeskBody.AsAttr()).Child(
 		Div().Set(clsDeskViewer.AsAttr()).Child(v.viewer.Render()),
@@ -426,20 +399,13 @@ func (v *DeskView) Render() *Element {
 		v.buildActionsBar(cashTip, mailTip),
 	)
 
-	historyPane := Div().Set(clsAsidePane.AsAttr()).Child(
-		Div().Set(clsAsideHistBar.AsAttr()).BindChildren(v.histBar),
-		Div().Set(clsAsideHistList.AsAttr()).BindChildren(v.histList),
-	)
-
 	topBar := Div().Set(clsDeskTopBar.AsAttr()).Child(
 		Div().Set(clsDeskPatientBar.AsAttr()).BindChildren(v.patientSlot),
-		Div().Set(clsAsideTabs.AsAttr()).Child(tabVoucher, tabHistory),
 	)
 
 	normalPane := Div().Set(clsDeskBody.AsAttr()).Child(
 		topBar,
-		Show(DeriveBool(func() bool { return v.activeTab.Get() == deskTabAgenda }), func() *Element { return voucherPane }),
-		Show(DeriveBool(func() bool { return v.activeTab.Get() == deskTabHistory }), func() *Element { return historyPane }),
+		voucherPane,
 	)
 
 	openFormPane := Div().Set(clsDeskOpenForm.AsAttr()).BindChildren(v.openFormSlot)
@@ -513,13 +479,8 @@ func (v *DeskView) buildActionsBar(cashTip, mailTip *tapinfotip.TapInfotip) *Ele
 			OnClick(func(Event) { v.startOverbookAtCurrentSlot() })
 	})
 
-	clearBtn := Button().Attr("type", "button").
-		Set(clsDeskSubtle.AsAttr()).
-		Text(lang.Translate(textDeskClear).String()).
-		OnClick(func(Event) { v.clearSelection() })
-
 	return Div().Child(
-		Div().Set(clsDeskActions.AsAttr()).Child(cashToggle, printToggle, emailToggle, overbookBtn, clearBtn, saveBtn),
+		Div().Set(clsDeskActions.AsAttr()).Child(cashToggle, printToggle, emailToggle, overbookBtn, saveBtn),
 		cashTip.Panel(),
 		mailTip.Panel(),
 	)
@@ -537,15 +498,11 @@ func (a *DeskAside) Render() *Element {
 	filters := Div().Set(clsAsideFilters.AsAttr()).Child(
 		Div().Set(clsAsideFilterTop.AsAttr()).Child(
 			Div().Set(clsAsideSpecChips.AsAttr()).BindChildren(v.specChips),
-			Button().Attr("type", "button").Set(clsAsideClearLink.AsAttr()).
-				Text(lang.Translate(textDeskClearFilters).String()).
-				OnClick(func(Event) { v.clearFilters() }),
 		),
 		Div().Set(clsAsideCoopGrid.AsAttr()).Child(
-			v.svcPicker.Render(),
 			v.proPicker.Render(),
+			v.svcPicker.Render(),
 		),
-		P().Set(clsAsideServiceLine.AsAttr()).BindText(v.svcLine),
 	)
 
 	v.rebuildSpecialtyChips()
@@ -577,13 +534,14 @@ func (v *DeskView) rebuildPatientBar() {
 			creatable = true
 		}
 		bar := Div().Set(clsDeskPatientBar.AsAttr()).Child(
-			v.steps.Patient.Render(func(id, name string) {
+			Div().Set(clsDeskSearch.AsAttr()).Child(v.steps.Patient.Render(func(id, name string) {
 				v.setPatientFromPicker(id, name)
-			}),
+			})),
 		)
 		if v.steps.OpenForm != nil && !creatable {
 			bar.Child(v.newPatientButton())
 		}
+		bar.Child(v.historyLink())
 		v.patientSlot.Set([]*Element{bar})
 		if v.patientID != "" {
 			ps.Select(v.patientID)
@@ -602,9 +560,9 @@ func (v *DeskView) rebuildPatientBar() {
 			}
 			meta += v.patientEmail
 		}
-		title := v.patientName
+		title := input.FormatName(v.patientName)
 		if v.patientDoc != "" {
-			title = v.patientDoc + " · " + title
+			title = input.FormatRUT(v.patientDoc) + " · " + title
 		}
 		clearPatient := func() {
 			v.patientID, v.patientName, v.patientDoc, v.patientPhone, v.patientEmail = "", "", "", "", ""
@@ -614,6 +572,7 @@ func (v *DeskView) rebuildPatientBar() {
 			if v.steps.Patient != nil {
 				v.steps.Patient.Reset()
 			}
+			v.clearSelection()
 			v.rebuildPatientBar()
 			v.rebuildHistoryView()
 			v.renderVoucher()
@@ -623,14 +582,17 @@ func (v *DeskView) rebuildPatientBar() {
 			Attr("tabindex", "0").
 			OnClick(func(Event) { clearPatient() }).
 			Child(
-				Div().Set(clsAsideSlotBody.AsAttr()).Child(
-					Strong().Text(title),
-					Span().Set(clsAsideSlotMeta.AsAttr()).Text(meta),
+				Div().Set(clsDeskChipTop.AsAttr()).Child(
+					Div().Set(clsAsideSlotBody.AsAttr()).Child(
+						Strong().Text(title),
+						Span().Set(clsAsideSlotMeta.AsAttr()).Text(meta),
+					),
+					Button().Attr("type", "button").Set(clsDeskSubtle.AsAttr()).Text("×").OnClick(func(e Event) {
+						e.StopPropagation()
+						clearPatient()
+					}),
 				),
-				Button().Attr("type", "button").Set(clsDeskSubtle.AsAttr()).Text("×").OnClick(func(e Event) {
-					e.StopPropagation()
-					clearPatient()
-				}),
+				v.historyLink(),
 			)
 		bar := Div().Set(clsDeskPatientBar.AsAttr()).Child(chip)
 		if v.steps.OpenForm != nil {
@@ -640,9 +602,9 @@ func (v *DeskView) rebuildPatientBar() {
 	} else {
 		bar := Div().Set(clsDeskPatientBar.AsAttr())
 		if v.steps.Patient != nil {
-			bar.Child(v.steps.Patient.Render(func(id, name string) {
+			bar.Child(Div().Set(clsDeskSearch.AsAttr()).Child(v.steps.Patient.Render(func(id, name string) {
 				v.setPatient(id, name, "", "", "")
-			}))
+			})))
 		}
 		if v.steps.OpenForm != nil {
 			bar.Child(v.newPatientButton())
@@ -650,6 +612,30 @@ func (v *DeskView) rebuildPatientBar() {
 		nodes = append(nodes, bar)
 	}
 	v.patientSlot.Set(nodes)
+}
+
+// historyLink arma el enlace «Historial (N)» con su popover. Va en su propia fila al pie de la tarjeta del paciente: el
+// panel se abre sobre el enlace (lo cubre y crece desde él) y mide lo mismo que esa fila. Se arma de nuevo cada vez que se
+// reconstruye la tarjeta y solo se muestra si hay reservas. Un clic dentro nunca llega a la tarjeta, que borra la búsqueda al pulsarla en cualquier punto.
+func (v *DeskView) historyLink() *Element {
+	trigger := Button().Attr("type", "button").Set(clsDeskHistLink.AsAttr()).
+		Child(
+			Span().Text(lang.Translate(textDeskHistory).String()),
+			Span().BindText(DeriveString(func() string { return " (" + v.histCount.Get() + ")" })),
+		)
+	pop := &anchorpopover.AnchorPopover{
+		Title:       textDeskHistory,
+		Trigger:     trigger,
+		OverTrigger: true,
+		Content: Div().Child(
+			Div().Set(clsAsideHistBar.AsAttr()).BindChildren(v.histBar),
+			Div().Set(clsAsideHistList.AsAttr()).BindChildren(v.histList),
+		),
+	}
+	pop.Init(nil)
+	v.histPopover = pop
+	host := Div().OnClick(func(e Event) { e.StopPropagation() }).Child(pop.Render())
+	return Show(DeriveBool(func() bool { return v.histCount.Get() != "0" }), func() *Element { return host })
 }
 
 func (v *DeskView) newPatientButton() *Element {
@@ -764,30 +750,31 @@ func (v *DeskView) syncCooperativeFilters() {
 	}
 	v.svcPicker.SetOptions(svcOpts)
 	v.svcPicker.Select(v.serviceID)
-	v.svcLine.Set(v.serviceLine())
 	v.proPicker.SetOptions(proOpts)
 	v.proPicker.Select(v.staffID)
 	v.rebuildSpecialtyChips()
 	v.rebuildHistoryView()
 }
 
-// offerLine es un servicio entero: nombre · duración · precio (D20).
-func offerLine(o ab.BookableService) string {
-	line := o.ServiceName + " · " + fmt.Convert(o.DurationMin).String() + " min"
-	if p := priceLabel(o.Price, o.Currency); p != "" {
-		line += " · " + p
-	}
-	return line
-}
-
-// serviceLine es la línea del servicio elegido; vacía sin servicio.
-func (v *DeskView) serviceLine() string {
-	for _, o := range v.offers {
-		if v.serviceID != "" && o.ServiceId == v.serviceID {
-			return offerLine(o)
+// guideFilters lleva al usuario por el orden área → profesional → servicio sin clics de más: con varios profesionales
+// abre su lista; con uno solo lo deja elegido; y con el profesional elegido abre la lista de servicios (si hay uno solo,
+// syncCooperativeFilters ya lo eligió). Quien llama no lo invoca al quitar un filtro.
+func (v *DeskView) guideFilters() {
+	if v.staffID == "" {
+		opts := v.staffOptions()
+		if len(opts) > 1 {
+			v.proPicker.Open()
+			return
+		}
+		if len(opts) == 1 {
+			v.staffID = opts[0].ID
+			v.syncCooperativeFilters()
+			v.reloadAgenda()
 		}
 	}
-	return ""
+	if v.staffID != "" && v.serviceID == "" {
+		v.svcPicker.Open()
+	}
 }
 
 func (v *DeskView) serviceOptions() []selectsearch.SsOption {
@@ -802,10 +789,12 @@ func (v *DeskView) serviceOptions() []selectsearch.SsOption {
 		if hasOptionID(out, o.ServiceId) {
 			continue
 		}
-		label := offerLine(o)
+		// Nombre arriba, duración debajo y precio como insignia a la derecha: tres datos, tres lugares.
 		out = append(out, selectsearch.SsOption{
-			ID:    o.ServiceId,
-			Label: label,
+			ID:          o.ServiceId,
+			Label:       o.ServiceName,
+			Sublabel:    fmt.Convert(o.DurationMin).String() + " min",
+			Description: priceLabel(o.Price, o.Currency),
 		})
 	}
 	return out
@@ -825,7 +814,7 @@ func (v *DeskView) staffOptions() []selectsearch.SsOption {
 		}
 		out = append(out, selectsearch.SsOption{
 			ID:    o.StaffId,
-			Label: o.StaffName,
+			Label: input.FormatName(o.StaffName),
 		})
 	}
 	return out
@@ -861,11 +850,7 @@ func (v *DeskView) rebuildSpecialtyChips() {
 	allBtn := Button().Attr("type", "button").Set(clsAsideSpecChip.AsAttr()).
 		BindStateFunc(widget.Current, func() bool { return v.specialty == "" }).
 		Text(lang.Translate(textDeskAll).String()).
-		OnClick(func(Event) {
-			v.specialty = ""
-			v.syncCooperativeFilters()
-			v.reloadAgenda()
-		})
+		OnClick(func(Event) { v.clearFilters() })
 	nodes = append(nodes, allBtn)
 	for _, sp := range specs {
 		s := sp
@@ -884,6 +869,9 @@ func (v *DeskView) rebuildSpecialtyChips() {
 				}
 				v.syncCooperativeFilters()
 				v.reloadAgenda()
+				if v.specialty != "" {
+					v.guideFilters()
+				}
 			})
 		nodes = append(nodes, btn)
 	}
@@ -990,7 +978,11 @@ func (v *DeskView) dayOccupation() []calendarslider.OccupationDay {
 		free, taken int
 	}
 	var loads []*dayLoad
+	days := dayIndex{zone: v.zone}
 	find := func(day string) *dayLoad {
+		if n := len(loads); n > 0 && loads[n-1].day == day { // las horas llegan en orden: casi siempre es el último día
+			return loads[n-1]
+		}
 		for _, l := range loads {
 			if l.day == day {
 				return l
@@ -1001,7 +993,7 @@ func (v *DeskView) dayOccupation() []calendarslider.OccupationDay {
 		return l
 	}
 	for _, sl := range v.slots {
-		l := find(v.zone.Date(sl.StartUtc))
+		l := find(days.of(sl.StartUtc))
 		if sl.Taken {
 			l.taken++
 		} else {
@@ -1019,7 +1011,7 @@ func (v *DeskView) rebuildDayView() {
 	dayLabel := formatDateHuman(v.selectedDay)
 	offer, hasOffer := v.currentOffer()
 	if hasOffer {
-		v.slotsHead.Set(dayLabel + " · " + offer.StaffName + " · " + offer.ServiceName)
+		v.slotsHead.Set(dayLabel + " · " + input.FormatName(offer.StaffName) + " · " + offer.ServiceName)
 	} else {
 		v.slotsHead.Set(dayLabel + " · " + lang.Translate(textDeskClinicAllDay).String())
 	}
@@ -1036,8 +1028,9 @@ func (v *DeskView) rebuildDayView() {
 		entries = append(entries, timelineRow{ts: res.ReservationTime, el: v.buildBookedSlotRow(res)})
 	}
 	if hasOffer {
+		dayFrom, dayTo, dayErr := v.zone.Day(v.selectedDay)
 		for _, sl := range v.slots {
-			if sl.Taken || v.zone.Date(sl.StartUtc) != v.selectedDay {
+			if sl.Taken || dayErr != nil || sl.StartUtc < dayFrom || sl.StartUtc >= dayTo {
 				continue
 			}
 			slot := sl
@@ -1091,7 +1084,7 @@ func (v *DeskView) buildBookedSlotRow(r ab.DeskReservation) *Element {
 	}
 	tags.Child(Span().Set(statusTagClass(r.Status).AsAttr()).Text(reservationStatusLabel(r.Status)))
 
-	meta := r.PatientDocument
+	meta := input.FormatRUT(r.PatientDocument)
 	if r.ServiceName != "" {
 		if meta != "" {
 			meta += " · "
@@ -1099,7 +1092,7 @@ func (v *DeskView) buildBookedSlotRow(r ab.DeskReservation) *Element {
 		meta += r.ServiceName
 	}
 	if v.staffID == "" && r.StaffName != "" {
-		meta += " · " + r.StaffName
+		meta += " · " + input.FormatName(r.StaffName)
 	}
 
 	selKey := "res:" + r.Id
@@ -1110,7 +1103,7 @@ func (v *DeskView) buildBookedSlotRow(r ab.DeskReservation) *Element {
 		Child(
 			Strong().Set(clsAsideSlotTime.AsAttr()).Text(formatClock(r.TimeLabel, v.steps.Use12HourClock)),
 			Div().Set(clsAsideSlotBody.AsAttr()).Child(
-				Span().Set(clsAsideSlotName.AsAttr()).Text(r.PatientName),
+				Span().Set(clsAsideSlotName.AsAttr()).Text(input.FormatName(r.PatientName)),
 				Span().Set(clsAsideSlotMeta.AsAttr()).Text(meta),
 			),
 			tags,
@@ -1290,11 +1283,11 @@ func (v *DeskView) rebuildHistoryView() {
 			Key("hist:"+item.Id).
 			Child(
 				Div().Set(clsAsideHistTop.AsAttr()).Child(
-					Strong().Text(item.DateLabel+" · "+item.TimeLabel),
+					Strong().Text(formatDateHuman(item.DateLabel)+" · "+item.TimeLabel),
 					tags,
 				),
 				Span().Set(clsAsideSlotName.AsAttr()).Text(item.ServiceName+" · "+fmt.Convert(item.DurationMin).String()+" min"),
-				Span().Set(clsAsideSlotMeta.AsAttr()).Text(item.StaffName+" · "+item.Specialty),
+				Span().Set(clsAsideSlotMeta.AsAttr()).Text(input.FormatName(item.StaffName)+" · "+item.Specialty),
 				Div().Set(clsAsideHistFoot.AsAttr()).Child(
 					Span().Text(item.Notes),
 					Span().Set(clsAsideHistCTA.AsAttr()).Text(lang.Translate(textDeskBookAgain).String()),
@@ -1313,7 +1306,9 @@ func (v *DeskView) bookAgainFromHistory(r ab.PatientReservation) {
 	v.staffID = r.StaffId
 	v.histFilterOff = false
 	v.syncCooperativeFilters()
-	v.activeTab.Set(deskTabAgenda)
+	if v.histPopover != nil {
+		v.histPopover.Close()
+	}
 	v.reloadAgenda()
 }
 

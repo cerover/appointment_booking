@@ -80,7 +80,7 @@ func deskViewCSS() *css.Stylesheet {
 		Part(ui.PartDeskBody, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Fill()).
 		Part(ui.PartDeskTopBar, widgetstyle.Row(widgetstyle.Space2), widgetstyle.KeepSize()).
 		Part(ui.PartDeskPatientBar, widgetstyle.Row(widgetstyle.Space2), widgetstyle.Grow()).
-		Part(ui.PartDeskPatientChip, widgetstyle.Row(widgetstyle.Space2), widgetstyle.Grow(), widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd)).
+		Part(ui.PartDeskPatientChip, widgetstyle.Stack(widgetstyle.Space1), widgetstyle.Grow(), widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd)).
 		Part(ui.PartDeskPatientBtn, widgetstyle.Button(widgetstyle.Subtle)).
 		Part(ui.PartDeskViewer, widgetstyle.Stack(widgetstyle.SpaceNone), widgetstyle.Fill(), widgetstyle.HideOverflow()).
 		Part(ui.PartDeskInternal, widgetstyle.Stack(widgetstyle.Space1), widgetstyle.As(widgetstyle.Inset), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd), widgetstyle.KeepSize()).
@@ -96,6 +96,9 @@ func deskViewCSS() *css.Stylesheet {
 		When(widget.Selected, ui.PartDeskToggle, widgetstyle.As(widgetstyle.AccentWash)).
 		When(widget.Disabled, ui.PartDeskToggle, widgetstyle.As(widgetstyle.Inactive)).
 		Part(ui.PartDeskSubtle, widgetstyle.Button(widgetstyle.Subtle)).
+		Part(ui.PartDeskSearch, widgetstyle.Grow()).
+		Part(ui.PartDeskChipTop, widgetstyle.Row(widgetstyle.Space2)).
+		Part(ui.PartDeskHistLink, widgetstyle.Button(widgetstyle.Bare), widgetstyle.FontSize(widgetstyle.TextSm), widgetstyle.FontWeight(widgetstyle.WeightBold)).
 		Part(ui.PartDeskOpenForm, widgetstyle.Stack(widgetstyle.Space3), widgetstyle.Grow()).
 		Stylesheet()
 }
@@ -104,33 +107,26 @@ func deskViewCSS() *css.Stylesheet {
 func deskAsideCSS() *css.Stylesheet {
 	return widgetstyle.For(&ui.DeskAside{}).
 		Root(widgetstyle.Stack(widgetstyle.Space3), widgetstyle.Fill()).
-		Part(ui.PartAsideTabs, widgetstyle.Row(widgetstyle.Space1), widgetstyle.PushEnd(), widgetstyle.KeepSize()).
-		Part(ui.PartAsideTab, widgetstyle.As(widgetstyle.Subtle), widgetstyle.Interactive(widgetstyle.Subtle), widgetstyle.Row(widgetstyle.Space1), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.PadInline(widgetstyle.Space3), widgetstyle.Round(widgetstyle.RadiusMd), widgetstyle.FontSize(widgetstyle.TextSm), widgetstyle.FontWeight(widgetstyle.WeightBold)).
-		When(widget.Current, ui.PartAsideTab, widgetstyle.As(widgetstyle.Accent)).
-		Part(ui.PartAsideBadge, widgetstyle.As(widgetstyle.Inset), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.PadInline(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs)).
-		Part(ui.PartAsidePane, widgetstyle.Stack(widgetstyle.Space3), widgetstyle.KeepSize()).
-		Part(ui.PartAsideFilters, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.As(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space3), widgetstyle.Round(widgetstyle.RadiusMd), widgetstyle.KeepSize()).
+		Part(ui.PartAsideFilters, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.As(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd), widgetstyle.KeepSize()).
 		Part(ui.PartAsideFilterTop, widgetstyle.Row(widgetstyle.Space2)).
 		Part(ui.PartAsideSpecChips, widgetstyle.Row(widgetstyle.Space1), widgetstyle.Grow()).
-		Part(ui.PartAsideSpecChip, widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space1), widgetstyle.PadInline(widgetstyle.Space3), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.FontSize(widgetstyle.TextXs), widgetstyle.FontWeight(widgetstyle.WeightBold)).
+		Part(ui.PartAsideSpecChip, widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space1), widgetstyle.PadInline(widgetstyle.Space3), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.FontSize(widgetstyle.TextXs), widgetstyle.FontWeight(widgetstyle.WeightBold), widgetstyle.Grow()).
 		When(widget.Current, ui.PartAsideSpecChip, widgetstyle.As(widgetstyle.Accent)).
-		Part(ui.PartAsideClearLink, widgetstyle.Button(widgetstyle.Bare), widgetstyle.FontSize(widgetstyle.TextXs)).
 		Part(ui.PartAsideCoopGrid, widgetstyle.Stack(widgetstyle.Space2)).
-		Part(ui.PartAsideAgenda, widgetstyle.FixedGrid(2, widgetstyle.Space3), widgetstyle.Fill()).
+		Part(ui.PartAsideAgenda, widgetstyle.Row(widgetstyle.Space1), widgetstyle.OneLine(), widgetstyle.Fill()).
 		On(css.Mobile, ui.PartAsideAgenda, widgetstyle.FixedGrid(1, widgetstyle.Space2), widgetstyle.FillAndGrow()).
-		Part(ui.PartAsideCalendar, widgetstyle.Stack(widgetstyle.Space3), widgetstyle.Fill()).
-		Part(ui.PartAsideSlotsCol, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Fill()).
-		Part(ui.PartAsideSlotsHead, widgetstyle.FontSize(widgetstyle.TextSm), widgetstyle.FontWeight(widgetstyle.WeightBold), widgetstyle.KeepSize()).
+		Part(ui.PartAsideCalendar, widgetstyle.Stack(widgetstyle.Space1), widgetstyle.Width(widgetstyle.Compact), widgetstyle.KeepSize(), widgetstyle.Fill(), widgetstyle.Scroll()).
+		Part(ui.PartAsideSlotsCol, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Fill(), widgetstyle.Grow()).
+		Part(ui.PartAsideSlotsHead, widgetstyle.FontSize(widgetstyle.TextSm), widgetstyle.FontWeight(widgetstyle.WeightBold), widgetstyle.KeepSize(), widgetstyle.CenterContent()).
 		Part(ui.PartAsideSlotsList, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Scroll(), widgetstyle.ScrollCue()).
 		Part(ui.PartAsideSlotRow, widgetstyle.Row(widgetstyle.Space2), widgetstyle.OneLine(), widgetstyle.As(widgetstyle.Inset), widgetstyle.Interactive(widgetstyle.Inset), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd)).
 		When(widget.Current, ui.PartAsideSlotRow, widgetstyle.As(widgetstyle.Accent)).
 		Part(ui.PartAsideSlotFree, widgetstyle.Row(widgetstyle.Space2), widgetstyle.OneLine(), widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd)).
 		When(widget.Current, ui.PartAsideSlotFree, widgetstyle.As(widgetstyle.Accent)).
 		Part(ui.PartAsideSlotTime, widgetstyle.FontWeight(widgetstyle.WeightBold)).
-		Part(ui.PartAsideSlotBody, widgetstyle.Stack(widgetstyle.SpaceNone), widgetstyle.Grow(), widgetstyle.StartContent()).
+		Part(ui.PartAsideSlotBody, widgetstyle.Stack(widgetstyle.SpaceNone), widgetstyle.Grow(), widgetstyle.TextStart()).
 		Part(ui.PartAsideSlotName, widgetstyle.FontSize(widgetstyle.TextSm), widgetstyle.FontWeight(widgetstyle.WeightBold)).
 		Part(ui.PartAsideSlotMeta, widgetstyle.FontSize(widgetstyle.TextXs)).
-		Part(ui.PartAsideServiceLine, widgetstyle.FontSize(widgetstyle.TextXs)).
 		Part(ui.PartAsideSlotTags, widgetstyle.Row(widgetstyle.Space1)).
 		Part(ui.PartAsideTag, widgetstyle.As(widgetstyle.Panel), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.PadInline(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs)).
 		Part(ui.PartAsideTagOk, widgetstyle.As(widgetstyle.Success), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.PadInline(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs), widgetstyle.FontWeight(widgetstyle.WeightBold)).

@@ -49,4 +49,5 @@ funciones internas. El doble de la cola de llamadas externas es [queue_double_te
 | [TestDeskView_ActivateRendersVoucher](../tests/desk_test.go) | `DeskView.Activate` renderiza el comprobante en el `mediaviewer` embebido (`<iframe>`). |
 | [TestDeskView_ClearPatientCallsReset](../ui/desk_wasm_test.go) | «Limpiar paciente» en recepción vacía el paso del paciente (`PatientStep.Reset`) una sola vez. |
 | [TestDeskView_SaveSlotTakenShowsTranslatedWarning](../ui/desk_wasm_test.go) | Guardar un horario que otro ya tomó muestra el aviso traducido, no el error crudo. |
+| [TestDayIndex_SameDateAsTheZoneAcrossDaylightChange](../ui/dayindex_wasm_test.go) | El índice de días da la misma fecha que la zona horaria para cada instante de 4 meses, incluido el cambio de hora. |
 | [TestReservation_CreateHonorsDeskStatus](../tests/reservation_test.go) | recepción puede crear la reserva ya confirmada (`CONFIRMED`), rechaza transiciones inválidas desde `PENDING` y la reserva en línea siempre entra `PENDING`. |

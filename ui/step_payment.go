@@ -113,4 +113,3 @@ func (s *stepPaymentPanel) checkConfirmed(attempt int) {
 			}
 		})
 }
-

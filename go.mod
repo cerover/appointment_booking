@@ -3,19 +3,19 @@ module github.com/veltylabs/appointment_booking
 go 1.27.4
 
 require (
-	webtyp.com/components v0.8.103
+	webtyp.com/components v0.8.104
 	webtyp.com/crud v0.0.55
 	webtyp.com/crypto v0.0.34
 	webtyp.com/css v0.4.44
 	webtyp.com/dbsync v0.3.126
 	webtyp.com/ddl v0.0.68
 	webtyp.com/document v0.0.7
-	webtyp.com/dom v0.13.47
+	webtyp.com/dom v0.13.48
 	webtyp.com/events v0.1.23
-	webtyp.com/fmt v1.0.5
+	webtyp.com/fmt v1.0.6
 	webtyp.com/form v0.4.99
 	webtyp.com/html v0.0.42
-	webtyp.com/input v0.2.20
+	webtyp.com/input v0.2.21
 	webtyp.com/lang v0.1.25
 	webtyp.com/layout v0.3.200
 	webtyp.com/model v0.2.37
@@ -29,7 +29,7 @@ require (
 	webtyp.com/unixid v0.3.7
 	webtyp.com/view v0.6.136
 	webtyp.com/widget v0.6.61
-	webtyp.com/widgetstyle v0.0.11
+	webtyp.com/widgetstyle v0.0.12
 )
 
 require (

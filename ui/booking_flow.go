@@ -109,7 +109,7 @@ type BookingFlow struct {
 	content  *SignalNodes // el acordeón o el panel final
 	rendered bool         // true tras el primer Render(): al re-montar desde Deck, se crea un SignalNodes limpio
 	acc      *stepaccordion.StepAccordion
-	round   int // cuenta las reservas de esta pantalla: da a cada contenido su key
+	round    int // cuenta las reservas de esta pantalla: da a cada contenido su key
 
 	service *stepServicePicker
 	staff   *stepStaffPicker
@@ -199,7 +199,12 @@ func (f *BookingFlow) restart() {
 			{Key: stepSlot, Title: textDateAndTime, Body: f.slot},
 			{Key: stepPatient, Title: textPatient, Body: f.patient},
 			{Key: stepSummary, Title: textSummary, Body: f.summary},
-			{Key: stepPayment, Title: func() lang.Text { if !f.online && f.steps.Payment == nil { return lang.Text("Confirmation") }; return textPaymentConfirmation }(), Body: f.payment},
+			{Key: stepPayment, Title: func() lang.Text {
+				if !f.online && f.steps.Payment == nil {
+					return lang.Text("Confirmation")
+				}
+				return textPaymentConfirmation
+			}(), Body: f.payment},
 		},
 		OnReopen: func(key string) {
 			f.clearAfter(key)

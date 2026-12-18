@@ -6,6 +6,7 @@ import (
 	. "webtyp.com/dom"
 	"webtyp.com/events"
 	. "webtyp.com/html"
+	"webtyp.com/input"
 	"webtyp.com/lang"
 	"webtyp.com/model"
 	"webtyp.com/router"
@@ -154,11 +155,11 @@ func (v *ReservationsView) reload() {
 }
 
 func (v *ReservationsView) buildRow(r ab.DeskReservation) *Element {
-	patient := r.PatientName
+	patient := input.FormatName(r.PatientName)
 	if r.PatientDocument != "" {
-		patient += " · " + r.PatientDocument
+		patient += " · " + input.FormatRUT(r.PatientDocument)
 	}
-	meta := r.StaffName
+	meta := input.FormatName(r.StaffName)
 	if r.ServiceName != "" {
 		if meta != "" {
 			meta += " · "
@@ -185,7 +186,7 @@ func (v *ReservationsView) buildRow(r ab.DeskReservation) *Element {
 		)
 	}
 	// La clave incluye el estado para que dom reemplace la fila (insignia y acciones FSM) cuando cambia su estado.
-	return Div().Set(clsResRow.AsAttr()).Key(r.Id + ":" + r.Status).Child(info, badge, actions)
+	return Div().Set(clsResRow.AsAttr()).Key(r.Id+":"+r.Status).Child(info, badge, actions)
 }
 
 func (v *ReservationsView) statusButton(id, nextStatus string, label lang.Text) *Element {
