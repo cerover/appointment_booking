@@ -513,7 +513,7 @@ func (a *DeskAside) Render() *Element {
 						return Div().Set(clsAsideSlotsHead.AsAttr()).BindText(v.slotsHead)
 					}),
 					Show(v.move.header, func() *Element {
-						return listselect.HeaderWithLead(&v.move.mode, v.markableIDs, NameDeskAside, v.infoButton())
+						return listselect.HeaderWithLead(&v.move.mode, v.shownIDs, NameDeskAside, v.infoButton())
 					}),
 					Div().Set(clsAsideSlotsList.AsAttr()).BindChildren(v.slotsList),
 					v.footer(),

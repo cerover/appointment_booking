@@ -61,6 +61,7 @@ type deskMove struct {
 	day     string   // día de destino
 	items   []ab.ReservationMoveItem
 	editing string        // reserva cuya hora se está eligiendo de nuevo
+	openID  *SignalString // id de la reserva abierta
 	hint    lang.Text     // qué hacer ahora; lo dice la (i) del contador
 	hintTip *SignalString // la misma frase, para pasar el cursor
 	header  *SignalBool   // el contador «k / N» se ve al elegir, no al revisar la propuesta
@@ -79,6 +80,12 @@ func (v *DeskView) initMove() {
 	m.composing, m.open, m.hasRows, m.hasMulti = NewBool(false), NewBool(false), NewBool(false), NewBool(false)
 	m.hasChecked, m.hasEdits, m.saveOn = NewBool(false), NewBool(false), NewBool(false)
 	m.tips = crudfooter.Tips{Toggle: NewString(""), Delete: NewString(""), Edit: NewString(""), Save: NewString("")}
+	m.openID = NewString("")
+	m.mode.Selected = m.openID // «1 / N» cuando hay una reserva abierta fuera de los modos de selección
+	m.mode.Selectable = func(id string) bool {
+		r, ok := v.reservationOf(id)
+		return ok && movableStatus(r.Status)
+	}
 	m.mode.OnChange = func(int) { v.syncFooter() }
 }
 
@@ -109,6 +116,16 @@ func (v *DeskView) reservationOpen() bool { return v.editingID != "" || v.slotUT
 // movableStatus: solo una reserva viva y sin atender se puede cancelar o pasar a otro día.
 func movableStatus(status string) bool {
 	return status == ab.StatusPending || status == ab.StatusConfirmed || status == ab.StatusConflicted
+}
+
+// shownIDs son todas las reservas que la lista muestra, marcables o no: el contador «k / N» cuenta lo que se ve.
+func (v *DeskView) shownIDs() []string {
+	_ = v.slotsList.Get()
+	ids := make([]string, 0, len(v.dayRes))
+	for _, r := range v.dayRes {
+		ids = append(ids, r.Id)
+	}
+	return ids
 }
 
 // markableIDs son las reservas del día que se pueden marcar, en el orden de la lista. Leer slotsList hace que el
@@ -162,7 +179,8 @@ func (v *DeskView) syncFooter() {
 	m.hasChecked.Set(m.mode.Count() > 0)
 	m.hasEdits.Set(m.stage == moveReview && v.readyCount() > 0)
 	m.saveOn.Set(v.reservationOpen() && kind == crudfooter.ModeNormal)
-	m.header.Set(m.mode.On().Get() && m.stage != moveReview)
+	m.openID.Set(v.editingID)
+	m.header.Set(m.stage != moveReview) // el contador nunca desaparece: cuenta lo que la lista muestra
 
 	var hint lang.Text
 	say := func(t lang.Text) { hint = t }
@@ -194,12 +212,15 @@ func (v *DeskView) syncFooter() {
 	default:
 		switch {
 		case loaded:
+			say(textDeskSaveChanges)
 			tr(m.tips.Toggle, textCloseRes)
 			tr(m.tips.Delete, textCancelThis)
 		case v.slotUTC > 0:
+			say(textDeskSave)
 			tr(m.tips.Toggle, textDiscardNew)
 			tr(m.tips.Delete, textNothingCancel)
 		default:
+			say(textPickFreeTime)
 			tr(m.tips.Toggle, textPickFreeTime)
 			tr(m.tips.Delete, textCancelEnter)
 			tr(m.tips.Edit, textMoveEnter)
