@@ -4,6 +4,7 @@ import (
 	ab "github.com/veltylabs/appointment_booking"
 	"webtyp.com/components/anchorpopover"
 	"webtyp.com/components/calendarslider"
+	"webtyp.com/components/crudfooter"
 	"webtyp.com/components/listselect"
 	"webtyp.com/components/mediaviewer"
 	"webtyp.com/components/selectsearch"
@@ -43,8 +44,8 @@ const (
 	PartDeskChips       = widget.Part("chips")
 	PartDeskChip        = widget.Part("chip")
 	PartDeskActions     = widget.Part("actions")
-	PartDeskPrimary     = widget.Part("primary")
 	PartDeskToggle      = widget.Part("toggle")
+	PartDeskPrimary     = widget.Part("primary")
 	PartDeskSubtle      = widget.Part("subtle")
 	PartDeskOpenForm    = widget.Part("openform")
 	PartDeskHistLink    = widget.Part("hist-link")
@@ -96,7 +97,6 @@ var (
 	clsDeskChips       = NameDeskView.Class(PartDeskChips)
 	clsDeskChip        = NameDeskView.Class(PartDeskChip)
 	clsDeskActions     = NameDeskView.Class(PartDeskActions)
-	clsDeskPrimary     = NameDeskView.Class(PartDeskPrimary)
 	clsDeskToggle      = NameDeskView.Class(PartDeskToggle)
 	clsDeskSubtle      = NameDeskView.Class(PartDeskSubtle)
 	clsDeskOpenForm    = NameDeskView.Class(PartDeskOpenForm)
@@ -347,9 +347,8 @@ func NewDeskView(caller router.Caller, zone time.Zone, ids model.IDGenerator, st
 // agenda directa sin pestañas arriba (columna de filtros+calendario | columna de reservas).
 func (v *DeskView) SecondaryCard() view.SecondaryCard {
 	return view.SecondaryCard{
-		List:   v.aside,
-		Footer: &deskMoveFooter{desk: v},
-		Split:  view.SplitOneThird,
+		List:  v.aside,
+		Split: view.SplitOneThird,
 	}
 }
 
@@ -434,18 +433,6 @@ func (v *DeskView) condChip(status string, label lang.Text) *Element {
 }
 
 func (v *DeskView) buildActionsBar(cashTip, mailTip *tapinfotip.TapInfotip) *Element {
-	saveLabel := DeriveString(func() string {
-		if v.editingID != "" {
-			return lang.Translate(textDeskSaveChanges).String()
-		}
-		return lang.Translate(textDeskSave).String()
-	})
-	saveBtn := Button().Attr("type", "button").
-		Set(clsDeskPrimary.AsAttr()).
-		BindState(widget.Busy, v.busy).
-		BindText(saveLabel).
-		OnClick(func(Event) { v.save() })
-
 	cashDisabled := DeriveBool(func() bool { return !v.steps.CashierEnabled || v.editingPaid })
 	cashToggle := Label().Set(clsDeskToggle.AsAttr()).
 		BindState(widget.Selected, v.autoCashier).
@@ -486,7 +473,7 @@ func (v *DeskView) buildActionsBar(cashTip, mailTip *tapinfotip.TapInfotip) *Ele
 	})
 
 	return Div().Child(
-		Div().Set(clsDeskActions.AsAttr()).Child(cashToggle, printToggle, emailToggle, overbookBtn, saveBtn),
+		Div().Set(clsDeskActions.AsAttr()).Child(cashToggle, printToggle, emailToggle, overbookBtn),
 		cashTip.Panel(),
 		mailTip.Panel(),
 	)
@@ -515,7 +502,7 @@ func (a *DeskAside) Render() *Element {
 	v.rebuildCalendar(v.dayOccupation())
 	v.rebuildDayView()
 
-	v.rebuildMoveBar()
+	v.syncFooter()
 
 	return Div().Set(clsAsideRoot.AsAttr()).
 		BindStateFunc(widget.Open, func() bool { return v.move.mode.On().Get() }).
@@ -525,9 +512,10 @@ func (a *DeskAside) Render() *Element {
 					Div().Set(clsAsideSlotsHead.AsAttr()).BindText(v.slotsHead),
 					Div().Set(clsAsideMoveBar.AsAttr()).BindChildren(v.move.bar),
 					Show(v.move.header, func() *Element {
-						return listselect.Header(&v.move.mode, v.movableIDs, NameDeskAside)
+						return listselect.Header(&v.move.mode, v.markableIDs, NameDeskAside)
 					}),
 					Div().Set(clsAsideSlotsList.AsAttr()).BindChildren(v.slotsList),
+					v.footer(),
 				),
 				Div().Set(clsAsideCalendar.AsAttr()).Child(
 					filters,
@@ -980,7 +968,7 @@ func (v *DeskView) rebuildCalendar(occ []calendarslider.OccupationDay) {
 		Occupation: occ,
 		AlwaysOpen: true,
 		OnSelect: func(day string) {
-			if v.move.stage != moveIdle { // elegir el día de destino del traslado, no ver otro día
+			if v.move.kind.Get() == crudfooter.ModeEdit { // elegir el día de destino del traslado, no ver otro día
 				v.proposeMoveTo(day)
 				return
 			}
@@ -1033,7 +1021,7 @@ func (v *DeskView) rebuildDayView() {
 		v.rebuildReview()
 		return
 	}
-	v.rebuildMoveBar()
+	v.syncFooter()
 	dayLabel := formatDateHuman(v.selectedDay)
 	offer, hasOffer := v.currentOffer()
 	if hasOffer {
@@ -1185,6 +1173,7 @@ func (v *DeskView) selectFreeSlot(sl ab.BookableSlot) {
 	v.selectedSlot.Set("free:" + fmt.Convert(int64(sl.StartUtc)).String())
 	v.condition.Set(ab.StatusPending)
 	v.autoCashier.Set(v.steps.CashierEnabled)
+	v.syncFooter()
 	v.renderVoucher()
 }
 
@@ -1198,6 +1187,7 @@ func (v *DeskView) selectExistingReservation(r ab.DeskReservation) {
 	v.notes.Set(r.Notes)
 	v.condition.Set(r.Status)
 	v.autoCashier.Set(v.steps.CashierEnabled && !r.Paid)
+	v.syncFooter()
 	v.setPatient(r.ClientId, r.PatientName, r.PatientDocument, r.PatientPhone, r.PatientEmail)
 }
 

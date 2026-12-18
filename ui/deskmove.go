@@ -3,58 +3,56 @@ package ui
 import (
 	ab "github.com/veltylabs/appointment_booking"
 	"webtyp.com/components/calendarslider"
+	"webtyp.com/components/crudfooter"
 	"webtyp.com/components/listselect"
+	"webtyp.com/crud"
 	. "webtyp.com/dom"
 	"webtyp.com/fmt"
 	. "webtyp.com/html"
-	"webtyp.com/icons/calendar"
-	"webtyp.com/icons/undo"
 	"webtyp.com/input"
 	"webtyp.com/lang"
+	"webtyp.com/model"
 	"webtyp.com/msgtype"
-	"webtyp.com/svg"
 	"webtyp.com/time"
 	"webtyp.com/widget"
 )
 
-// Partes de la barra de acciones del traslado de reservas (columna de horas del mesón).
+// Partes de la indicación que va sobre la lista de horas (el pie son las partes de crudfooter).
 const (
-	PartAsideMoveBar    = widget.Part("move-bar")
-	PartAsideMoveHint   = widget.Part("move-hint")
-	PartAsideMoveFooter = widget.Part("move-footer")
-	PartAsideMoveAction = widget.Part("move-action")
-	PartAsideMoveIcon   = widget.Part("move-icon")
+	PartAsideMoveBar  = widget.Part("move-bar")
+	PartAsideMoveHint = widget.Part("move-hint")
 )
 
 var (
-	clsAsideMoveBar    = NameDeskAside.Class(PartAsideMoveBar)
-	clsAsideMoveHint   = NameDeskAside.Class(PartAsideMoveHint)
-	clsAsideMoveFooter = NameDeskAside.Class(PartAsideMoveFooter)
-	clsAsideMoveAction = NameDeskAside.Class(PartAsideMoveAction)
-	clsAsideMoveIcon   = NameDeskAside.Class(PartAsideMoveIcon)
+	clsAsideMoveBar  = NameDeskAside.Class(PartAsideMoveBar)
+	clsAsideMoveHint = NameDeskAside.Class(PartAsideMoveHint)
 )
 
 const (
 	textMoveEnter    lang.Text = "Select reservations to change their day"
-	textMoveCommit   lang.Text = "Change the day of the marked reservations"
 	textMoveHint     lang.Text = "Pick the new day in the calendar"
 	textMoveTo       lang.Text = "Move to"
 	textMoveConfirm  lang.Text = "Confirm the new days and times"
 	textMovePickTime lang.Text = "Pick another time"
 	textMoveDone     lang.Text = "Reservations moved"
+	textCancelEnter  lang.Text = "Select reservations to cancel"
+	textCancelMarked lang.Text = "Cancel the marked reservations"
+	textCancelDone   lang.Text = "Reservations cancelled"
+	textFooterUndo   lang.Text = "Leave without changes"
 )
 
-// moveStage es el paso del traslado: nada, elegir el día de destino o revisar la propuesta.
+// moveStage es el paso del traslado: sin propuesta o revisando la propuesta. Elegir el día de destino no es un paso
+// aparte: es tocar el calendario con reservas marcadas.
 type moveStage int
 
 const (
 	moveIdle moveStage = iota
-	movePickDay
 	moveReview
 )
 
-// deskMove es el estado del traslado de reservas de un día a otro. La selección múltiple es listselect.Mode, la misma
-// pieza que usa la lista de servicios; aquí solo cambia la marca (calendario en vez de lápiz) y la acción del pie.
+// deskMove es el estado de las operaciones sobre varias reservas del día (cancelar, pasar a otro día) y de las señales
+// que gobiernan el pie. La selección múltiple es listselect.Mode, la misma pieza que usa la lista de servicios, y el
+// pie es crudfooter, el mismo que dibuja crudview: aquí solo se dice qué significa cada pulsación.
 type deskMove struct {
 	mode    listselect.Mode
 	stage   moveStage
@@ -62,36 +60,58 @@ type deskMove struct {
 	day     string   // día de destino
 	items   []ab.ReservationMoveItem
 	editing string       // reserva cuya hora se está eligiendo de nuevo
-	bar     *SignalNodes // la indicación de arriba (elige el día)
-	// El pie (botones de icono, como el de la lista de servicios): qué botones se ven, su texto y si el principal está apagado.
-	commitOn, cancelOn, commitOff *SignalBool
-	commitTip, cancelTip          *SignalString
-	header                        *SignalBool // el contador «k / N» se ve al elegir, no al revisar la propuesta
-}
+	bar     *SignalNodes // la indicación de arriba
+	header  *SignalBool  // el contador «k / N» se ve al elegir, no al revisar la propuesta
 
-// deskMoveFooter es el pie de la tarjeta derecha: los botones del traslado de reservas.
-type deskMoveFooter struct {
-	Element
-	desk *DeskView
+	// Señales del pie (crudfooter): el modo y lo que cada botón necesita saber.
+	kind                                                             *SignalString
+	composing, open, hasRows, hasMulti, hasChecked, hasEdits, saveOn *SignalBool
+	tips                                                             crudfooter.Tips
 }
 
 func (v *DeskView) initMove() {
-	v.move.bar = NewNodes()
-	v.move.commitOn, v.move.cancelOn, v.move.commitOff = NewBool(false), NewBool(false), NewBool(false)
-	v.move.commitTip, v.move.cancelTip = NewString(""), NewString("")
-	v.move.header = NewBool(false)
-	v.move.mode.Mark = calendar.Ref
-	v.move.mode.OnChange = func(int) { v.rebuildMoveBar() }
+	m := &v.move
+	m.bar = NewNodes()
+	m.header = NewBool(false)
+	m.kind = NewString(crudfooter.ModeNormal)
+	m.composing, m.open, m.hasRows, m.hasMulti = NewBool(false), NewBool(false), NewBool(false), NewBool(false)
+	m.hasChecked, m.hasEdits, m.saveOn = NewBool(false), NewBool(false), NewBool(false)
+	m.tips = crudfooter.Tips{Toggle: NewString(""), Delete: NewString(""), Edit: NewString(""), Save: NewString("")}
+	m.mode.OnChange = func(int) { v.syncFooter() }
 }
 
-// movableStatus: solo una reserva viva y sin atender se puede pasar a otro día.
+// footer arma el pie estándar con las acciones del mesón: 🗑 cancela reservas, ＋/↺ crea o deshace, ✏ pasa reservas a
+// otro día y ✔ guarda la reserva abierta.
+func (v *DeskView) footer() *Element {
+	m := &v.move
+	f := &crudfooter.CrudFooter{
+		Host: NameDeskAside, NamePrefix: "desk-",
+		Mode: m.kind, Composing: m.composing, HasRows: m.hasRows, HasMultiRows: m.hasMulti,
+		HasChecked: m.hasChecked, HasEdits: m.hasEdits, SaveOn: m.saveOn,
+		Active: m.open.Get, Loaded: func() string { return v.editingID },
+		CanCreate: false, CanDelete: true, CanBulkEdit: true,
+		Tips:         &m.tips,
+		SetMode:      v.setFooterMode,
+		Toggle:       v.clearSelection,
+		DeleteLoaded: v.cancelLoaded,
+		BulkDelete:   v.cancelMarked,
+		BulkEdit:     v.confirmMove,
+		Save:         v.save,
+	}
+	return f.Render()
+}
+
+// reservationOpen: hay una reserva abierta (existente o un borrador sobre una hora libre).
+func (v *DeskView) reservationOpen() bool { return v.editingID != "" || v.slotUTC > 0 }
+
+// movableStatus: solo una reserva viva y sin atender se puede cancelar o pasar a otro día.
 func movableStatus(status string) bool {
 	return status == ab.StatusPending || status == ab.StatusConfirmed || status == ab.StatusConflicted
 }
 
-// movableIDs son las reservas del día que se pueden marcar, en el orden de la lista. Leer slotsList hace que el
+// markableIDs son las reservas del día que se pueden marcar, en el orden de la lista. Leer slotsList hace que el
 // contador «k / N» se recalcule cada vez que cambia la lista.
-func (v *DeskView) movableIDs() []string {
+func (v *DeskView) markableIDs() []string {
 	_ = v.slotsList.Get()
 	ids := make([]string, 0, len(v.dayRes))
 	for _, r := range v.dayRes {
@@ -112,95 +132,134 @@ func (v *DeskView) conflictedIDs() []string {
 	return ids
 }
 
-// iconButton es un botón de icono del pie: el mismo recorte (Primary, mismo alto, mismo icono) que el pie de la lista de
-// servicios (crudview). Se arma una sola vez; lo que cambia con el paso (el texto que explica el botón al pasar el
-// cursor y si está habilitado) viaja por señales, no reconstruyendo el botón.
-func iconButton(icon svg.Icon, tip *SignalString, off *SignalBool, on func()) *Element {
-	b := Button().Attr("type", "button").Set(clsAsideMoveAction.AsAttr()).
-		BindAttr("title", tip).BindAttr("aria-label", tip).
-		Child(icon.Render(string(clsAsideMoveIcon)))
-	if off != nil {
-		b.BindAttrBool("disabled", off)
+// readyCount es cuántas reservas de la propuesta tienen hora nueva.
+func (v *DeskView) readyCount() int {
+	n := 0
+	for _, it := range v.move.items {
+		if it.NewTime > 0 {
+			n++
+		}
 	}
-	return b.OnClick(func(Event) { on() })
+	return n
 }
 
-func (f *deskMoveFooter) Render() *Element {
-	m := &f.desk.move
-	return Div().Set(clsAsideMoveFooter.AsAttr()).Child(
-		Show(m.commitOn, func() *Element { return iconButton(calendar.Ref, m.commitTip, m.commitOff, f.desk.commitMove) }),
-		Show(m.cancelOn, func() *Element { return iconButton(undo.Ref, m.cancelTip, nil, f.desk.endMove) }),
-	)
-}
-
-// commitMove es lo que hace el botón principal del pie según el paso: abrir la selección, pedir el día de destino o
-// confirmar la propuesta.
-func (v *DeskView) commitMove() {
-	switch {
-	case v.move.stage == moveReview:
-		v.confirmMove()
-	case v.move.mode.On().Get():
-		v.beginPickDay()
-	default:
-		// Las reservas que ya no caben en la agenda quedan marcadas de entrada: es lo que casi siempre se quiere mover.
-		v.startMove(v.conflictedIDs())
-	}
-}
-
-// rebuildMoveBar redibuja la indicación de arriba y deja el pie al día según el paso del traslado.
-func (v *DeskView) rebuildMoveBar() {
-	if v.move.bar == nil {
+// syncFooter deja el pie y la indicación de arriba al día según lo que se está haciendo: es el único lugar que
+// traduce el estado del mesón a las señales de crudfooter.
+func (v *DeskView) syncFooter() {
+	m := &v.move
+	if m.bar == nil {
 		return
 	}
-	v.move.header.Set(v.move.mode.On().Get() && v.move.stage != moveReview)
+	kind := m.kind.Get()
+	markable := len(v.markableIDs())
+	loaded := v.editingID != ""
+	m.composing.Set(!loaded && v.slotUTC > 0)
+	m.open.Set(v.reservationOpen()) // señal: los botones se vuelven a evaluar al abrir o soltar una reserva
+	m.hasRows.Set(markable > 0)
+	m.hasMulti.Set(markable > 0) // un lote de una reserva también vale
+	m.hasChecked.Set(m.mode.Count() > 0)
+	m.hasEdits.Set(m.stage == moveReview && v.readyCount() > 0)
+	m.saveOn.Set(v.reservationOpen() && kind == crudfooter.ModeNormal)
+	m.header.Set(m.mode.On().Get() && m.stage != moveReview)
+
 	var hint []*Element
-	commit, cancel, off := false, v.move.mode.On().Get(), false
-	tip := textMoveEnter
-	suffix := ""
-	switch {
-	case v.move.stage == movePickDay:
-		hint = []*Element{Span().Set(clsAsideMoveHint.AsAttr()).Key("hint").Text(lang.Translate(textMoveHint).String())}
-		cancel = true
-	case v.move.stage == moveReview:
-		ready := 0
-		for _, it := range v.move.items {
-			if it.NewTime > 0 {
-				ready++
-			}
-		}
-		commit, cancel, off, tip, suffix = true, true, ready == 0, textMoveConfirm, " ("+fmt.Convert(ready).String()+")"
-	case v.move.mode.On().Get():
-		n := v.move.mode.Count()
-		commit, off, tip, suffix = true, n == 0, textMoveCommit, " ("+fmt.Convert(n).String()+")"
-	default:
-		commit = len(v.movableIDs()) > 0
+	say := func(t lang.Text) {
+		hint = []*Element{Span().Set(clsAsideMoveHint.AsAttr()).Key("hint").Text(lang.Translate(t).String())}
 	}
-	v.move.bar.Set(hint)
-	v.move.commitTip.Set(lang.Translate(tip).String() + suffix)
-	v.move.cancelTip.Set(lang.Translate(textResCancel).String())
-	v.move.commitOff.Set(off)
-	v.move.commitOn.Set(commit)
-	v.move.cancelOn.Set(cancel)
+	tr := func(s *SignalString, t lang.Text) { s.Set(lang.Translate(t).String()) }
+	switch kind {
+	case crudfooter.ModeDelete:
+		if m.mode.Count() == 0 {
+			say(textCancelEnter)
+		}
+		tr(m.tips.Delete, textCancelMarked)
+	case crudfooter.ModeEdit:
+		switch {
+		case m.stage == moveReview:
+			tr(m.tips.Edit, textMoveConfirm)
+		case m.mode.Count() == 0:
+			say(textMoveEnter)
+			tr(m.tips.Edit, textMoveEnter)
+		default:
+			say(textMoveHint)
+			tr(m.tips.Edit, textMoveHint)
+		}
+	default:
+		tr(m.tips.Delete, textCancelEnter)
+		tr(m.tips.Edit, textMoveEnter)
+	}
+	tr(m.tips.Toggle, textFooterUndo)
+	if loaded {
+		tr(m.tips.Save, textDeskSaveChanges)
+	} else {
+		tr(m.tips.Save, textDeskSave)
+	}
+	m.bar.Set(hint)
 }
 
-// startMove abre el modo de selección; preselect (si trae algo) deja esas reservas ya marcadas.
-func (v *DeskView) startMove(preselect []string) {
+// setFooterMode entra a un modo de selección o vuelve a la lista normal. Entrar suelta la reserva abierta: el
+// formulario no puede quedar a medias mientras se marcan filas, igual que en cualquier otra lista.
+func (v *DeskView) setFooterMode(kind string) {
+	if kind == crudfooter.ModeNormal {
+		v.endMove()
+		return
+	}
+	if v.reservationOpen() {
+		v.clearSelection()
+	}
+	v.startMode(kind, v.conflictedIDsFor(kind))
+}
+
+// conflictedIDsFor: las reservas que ya no caben en la agenda quedan marcadas de entrada al pasar de día: es lo que
+// casi siempre se quiere mover.
+func (v *DeskView) conflictedIDsFor(kind string) []string {
+	if kind == crudfooter.ModeEdit {
+		return v.conflictedIDs()
+	}
+	return nil
+}
+
+// startMode abre el modo de selección; preselect (si trae algo) deja esas reservas ya marcadas.
+func (v *DeskView) startMode(kind string, preselect []string) {
+	v.move.kind.Set(kind)
+	v.move.mode.SetDanger(kind == crudfooter.ModeDelete)
 	v.move.mode.SetOn(true)
 	if len(preselect) > 0 {
 		v.move.mode.CheckAll(preselect)
 	}
-	v.rebuildMoveBar()
+	if kind == crudfooter.ModeEdit {
+		v.rebuildCalendar(v.moveOccupation())
+	}
+	v.syncFooter()
 }
 
-func (v *DeskView) beginPickDay() {
-	ids := v.move.mode.CheckedIDs(v.movableIDs())
+// cancelLoaded: 🗑 sobre la reserva abierta. Pide confirmación como cualquier borrado: deja esa reserva marcada en el
+// modo de cancelar (rojo) y es el segundo toque el que la cancela.
+func (v *DeskView) cancelLoaded(id string) {
+	v.clearSelection()
+	v.startMode(crudfooter.ModeDelete, []string{id})
+}
+
+// cancelMarked cancela las reservas marcadas: una sola llamada con el lote, el estado pasa a CANCELLED.
+func (v *DeskView) cancelMarked() {
+	ids := v.move.mode.CheckedIDs(v.markableIDs())
 	if len(ids) == 0 {
 		return
 	}
-	v.move.ids = ids
-	v.move.stage = movePickDay
-	v.rebuildCalendar(v.moveOccupation())
-	v.rebuildMoveBar()
+	rec := &ab.Reservation{Status: ab.StatusCancelled}
+	v.busy.Set(true)
+	v.caller.Call(operation(rec, model.Update),
+		&crud.UpdateArgs{IDs: ids, Fields: []string{ab.Reservation_.Status}, Record: rec},
+		nil, func(err error) {
+			v.busy.Set(false)
+			if err != nil {
+				v.notifyErr(err)
+				return
+			}
+			v.notifyText(msgtype.Success, textCancelDone)
+			v.endMove()
+			v.reloadAgenda()
+		})
 }
 
 // moveOccupation habilita todos los días desde hoy para elegir el destino: sin un profesional elegido el calendario
@@ -228,14 +287,21 @@ func (v *DeskView) moveOccupation() []calendarslider.OccupationDay {
 // endMove sale del traslado sin cambiar nada y vuelve a la lista normal del día.
 func (v *DeskView) endMove() {
 	v.move.stage, v.move.ids, v.move.items, v.move.editing, v.move.day = moveIdle, nil, nil, "", ""
+	v.move.kind.Set(crudfooter.ModeNormal)
+	v.move.mode.SetDanger(false)
 	v.move.mode.SetOn(false)
 	v.rebuildCalendar(v.dayOccupation())
-	v.rebuildMoveBar()
 	v.rebuildDayView()
 }
 
 // proposeMoveTo pide al módulo la hora de cada reserva elegida en el día day y muestra la propuesta para revisarla.
 func (v *DeskView) proposeMoveTo(day string) {
+	if v.move.stage == moveIdle {
+		v.move.ids = v.move.mode.CheckedIDs(v.markableIDs()) // la selección queda fija hasta confirmar o salir
+	}
+	if len(v.move.ids) == 0 {
+		return
+	}
 	filter := &ab.ReservationMoveProposal{TargetDay: day, ReservationIds: ab.JoinMoveIDs(v.move.ids)}
 	list := ab.ReservationMoveProposalList{}
 	v.busy.Set(true)
@@ -249,7 +315,7 @@ func (v *DeskView) proposeMoveTo(day string) {
 			return
 		}
 		v.move.day, v.move.items, v.move.editing, v.move.stage = day, list[0].Items, "", moveReview
-		v.rebuildMoveBar()
+		v.syncFooter()
 		v.rebuildReview()
 	})
 }
@@ -350,7 +416,7 @@ func (v *DeskView) chooseMoveTime(start int64) {
 		}
 	}
 	v.move.editing = ""
-	v.rebuildMoveBar()
+	v.syncFooter()
 	v.rebuildReview()
 }
 

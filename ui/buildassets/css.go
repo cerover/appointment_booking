@@ -2,6 +2,7 @@ package buildassets
 
 import (
 	"github.com/veltylabs/appointment_booking/ui"
+	crudfooterbuildassets "webtyp.com/components/crudfooter/buildassets"
 	listselectbuildassets "webtyp.com/components/listselect/buildassets"
 	"webtyp.com/css"
 	"webtyp.com/widget"
@@ -91,11 +92,11 @@ func deskViewCSS() *css.Stylesheet {
 		Part(ui.PartDeskChip, widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space1), widgetstyle.PadInline(widgetstyle.Space3), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.FontSize(widgetstyle.TextSm)).
 		When(widget.Selected, ui.PartDeskChip, widgetstyle.As(widgetstyle.Accent)).
 		Part(ui.PartDeskActions, widgetstyle.Row(widgetstyle.Space2), widgetstyle.KeepSize()).
-		Part(ui.PartDeskPrimary, widgetstyle.Button(widgetstyle.Primary), widgetstyle.PushEnd()).
-		When(widget.Busy, ui.PartDeskPrimary, widgetstyle.As(widgetstyle.Inactive)).
 		Part(ui.PartDeskToggle, widgetstyle.Row(widgetstyle.Space1), widgetstyle.As(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd), widgetstyle.FontSize(widgetstyle.TextSm)).
 		When(widget.Selected, ui.PartDeskToggle, widgetstyle.As(widgetstyle.AccentWash)).
 		When(widget.Disabled, ui.PartDeskToggle, widgetstyle.As(widgetstyle.Inactive)).
+		Part(ui.PartDeskPrimary, widgetstyle.Button(widgetstyle.Primary), widgetstyle.PushEnd()).
+		When(widget.Busy, ui.PartDeskPrimary, widgetstyle.As(widgetstyle.Inactive)).
 		Part(ui.PartDeskSubtle, widgetstyle.Button(widgetstyle.Subtle)).
 		Part(ui.PartDeskSearch, widgetstyle.Grow()).
 		Part(ui.PartDeskChipTop, widgetstyle.Row(widgetstyle.Space2)).
@@ -142,13 +143,11 @@ func deskAsideCSS() *css.Stylesheet {
 		Part(ui.PartAsideHistCTA, widgetstyle.FontWeight(widgetstyle.WeightBold)).
 		Part(ui.PartAsideEmpty, widgetstyle.FontSize(widgetstyle.TextSm)).
 		Part(ui.PartAsideMoveBar, widgetstyle.Row(widgetstyle.Space2), widgetstyle.KeepSize()).
-		Part(ui.PartAsideMoveHint, widgetstyle.FontSize(widgetstyle.TextSm), widgetstyle.Grow()).
-		// El pie del traslado: la misma receta que el pie de la lista de servicios (crudview) — fila de botones Primary
-		// iguales que se reparten el ancho, con el icono IconMd —, para que las dos pantallas se vean y se sientan igual.
-		Part(ui.PartAsideMoveFooter, widgetstyle.Row(widgetstyle.Space1), widgetstyle.Fill(), widgetstyle.Width(widgetstyle.Full)).
-		Part(ui.PartAsideMoveAction, widgetstyle.Button(widgetstyle.Primary), widgetstyle.Grow(), widgetstyle.CenterContent()).
-		Part(ui.PartAsideMoveIcon, widgetstyle.IconBox(widgetstyle.IconMd))
-	// La casilla y el contador «k / N» del modo «cambiar de día»: el mismo recorte que usa la lista de servicios.
+		Part(ui.PartAsideMoveHint, widgetstyle.FontSize(widgetstyle.TextSm), widgetstyle.Grow())
+	// El pie es el de crudview (crudfooter): una sola receta para el pie de toda pantalla de registros.
+	crudfooterbuildassets.Apply(s)
+	crudfooterbuildassets.ApplySave(s)
+	// La casilla y el contador «k / N» de los modos de selección: el mismo recorte que usa la lista de servicios.
 	listselectbuildassets.ApplyRow(s, ui.PartAsideSlotRow)
 	listselectbuildassets.ApplyHeader(s)
 	return s.Stylesheet()

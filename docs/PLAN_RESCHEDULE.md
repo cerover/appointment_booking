@@ -52,3 +52,16 @@ Antes de cada etapa: commit de respaldo de los repos que se tocan (`appointment_
 ## Fuera de alcance
 
 Editar la hora «en el lugar» de una reserva; pagos y devoluciones al cambiar de servicio; reagendar desde la reserva en línea del paciente.
+
+## Ajuste tras la revisión en la vista
+
+El pie de la columna de horas ya no es propio del mesón: es `crudfooter` (`webtyp/components`), la misma pieza que dibuja el pie de `crudview`. El mesón solo dice qué significa cada pulsación.
+
+| Botón | Significado en el mesón |
+|---|---|
+| 🗑 | Cancelar reservas: con una reserva abierta la deja marcada en rojo (segundo toque = confirmar); en modo borrar cancela las marcadas (`Update` de estado a `CANCELLED`, un solo llamado). |
+| ＋ / ↺ | Sin reserva abierta está apagado (las reservas nuevas nacen al tocar una hora libre); con una abierta o en un modo es ↺ (deshacer / salir). |
+| ✏ | Cambiar de día: se marcan reservas, se elige el día en el calendario (propuesta) y ✏ confirma. Se enciende solo cuando la propuesta tiene al menos una hora. |
+| ✔ | Guardar la reserva abierta (antes «Guardar reserva» en la tarjeta izquierda). Ocupa el lugar de ✏ mientras hay una reserva abierta. |
+
+La selección queda fija desde que se pide la propuesta hasta confirmar o salir. Al pasar el cursor cada botón dice qué hace en ese momento.
