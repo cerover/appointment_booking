@@ -683,6 +683,7 @@ func (v *DeskView) setPatientFromPicker(id, name string) {
 		v.patientEmail = ""
 	}
 	v.autoEmail.Set(v.steps.EmailEnabled && v.patientEmail != "")
+	v.syncFooter() // ✔ se enciende cuando ya hay paciente
 	v.reloadPatientHistory()
 	v.renderVoucher()
 }
@@ -700,6 +701,7 @@ func (v *DeskView) setPatient(id, name, doc, phone, email string) {
 		v.patientEmail = email
 	}
 	v.autoEmail.Set(v.steps.EmailEnabled && v.patientEmail != "")
+	v.syncFooter()
 	if ps, ok := v.steps.Patient.(PatientStepSync); ok {
 		ps.Select(id)
 	} else {

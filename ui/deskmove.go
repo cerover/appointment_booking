@@ -41,6 +41,7 @@ const (
 	textCancelEnter   lang.Text = "Select reservations to cancel"
 	textCancelMarked  lang.Text = "Cancel the marked reservations"
 	textCancelDone    lang.Text = "Reservations cancelled"
+	textNeedPatient   lang.Text = "Search for a patient to confirm the time"
 	textPickFreeTime  lang.Text = "Pick a free time to start a reservation"
 	textDiscardNew    lang.Text = "Discard the new reservation"
 	textCloseRes      lang.Text = "Close the reservation without saving"
@@ -79,9 +80,9 @@ type deskMove struct {
 	header    *SignalBool                // el contador «k / N» se ve al elegir, no al revisar la propuesta
 
 	// Señales del pie (crudfooter): el modo y lo que cada botón necesita saber.
-	kind                                                             *SignalString
-	composing, open, hasRows, hasMulti, hasChecked, hasEdits, saveOn *SignalBool
-	tips                                                             crudfooter.Tips
+	kind                                                                      *SignalString
+	saveOff, composing, open, hasRows, hasMulti, hasChecked, hasEdits, saveOn *SignalBool
+	tips                                                                      crudfooter.Tips
 }
 
 func (v *DeskView) initMove() {
@@ -101,6 +102,7 @@ func (v *DeskView) initMove() {
 	m.picker.Init(nil)
 	m.header = NewBool(false)
 	m.kind = NewString(crudfooter.ModeNormal)
+	m.saveOff = NewBool(false)
 	m.composing, m.open, m.hasRows, m.hasMulti = NewBool(false), NewBool(false), NewBool(false), NewBool(false)
 	m.hasChecked, m.hasEdits, m.saveOn = NewBool(false), NewBool(false), NewBool(false)
 	m.tips = crudfooter.Tips{Toggle: NewString(""), Delete: NewString(""), Edit: NewString(""), Save: NewString("")}
@@ -120,7 +122,7 @@ func (v *DeskView) footer() *Element {
 	f := &crudfooter.CrudFooter{
 		Host: NameDeskAside, NamePrefix: "desk-",
 		Mode: m.kind, Composing: m.composing, HasRows: m.hasRows, HasMultiRows: m.hasMulti,
-		HasChecked: m.hasChecked, HasEdits: m.hasEdits, SaveOn: m.saveOn,
+		HasChecked: m.hasChecked, HasEdits: m.hasEdits, SaveOn: m.saveOn, SaveOff: m.saveOff,
 		Active: m.open.Get, Loaded: func() string { return v.editingID },
 		CanCreate: false, NoNew: true, CanDelete: true, CanBulkEdit: true,
 		Tips:         &m.tips,
@@ -203,6 +205,8 @@ func (v *DeskView) syncFooter() {
 	m.hasChecked.Set(m.mode.Count() > 0)
 	m.hasEdits.Set(m.stage == moveReview && v.readyCount() > 0)
 	m.saveOn.Set(v.reservationOpen() && kind == crudfooter.ModeNormal)
+	needPatient := !loaded && v.patientID == "" // una hora elegida sin paciente: ✔ aparece apagado hasta buscarlo
+	m.saveOff.Set(needPatient)
 	m.openID.Set(v.editingID)
 	m.picking.Set(m.stage == moveReview)
 	m.header.Set(m.stage != moveReview) // el contador nunca desaparece: cuenta lo que la lista muestra
@@ -241,7 +245,11 @@ func (v *DeskView) syncFooter() {
 			tr(m.tips.Toggle, textCloseRes)
 			tr(m.tips.Delete, textCancelThis)
 		case v.slotUTC > 0:
-			say(textDeskSave)
+			if v.patientID == "" {
+				say(textNeedPatient)
+			} else {
+				say(textDeskSave)
+			}
 			tr(m.tips.Toggle, textDiscardNew)
 			tr(m.tips.Delete, textNothingCancel)
 		default:
@@ -251,9 +259,12 @@ func (v *DeskView) syncFooter() {
 			tr(m.tips.Edit, textMoveEnter)
 		}
 	}
-	if loaded {
+	switch {
+	case needPatient:
+		tr(m.tips.Save, textNeedPatient)
+	case loaded:
 		tr(m.tips.Save, textDeskSaveChanges)
-	} else {
+	default:
 		tr(m.tips.Save, textDeskSave)
 	}
 	m.hint = hint
