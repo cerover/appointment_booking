@@ -1,12 +1,16 @@
 # Plan — Cambiar de día una o varias reservas
 
-Estado: **borrador para revisión del dueño** (no ejecutado). Pendiente de decidir D1 y D2.
+Estado: **decidido por el dueño, listo para ejecutar**. Decisiones D1-A y D2-A tomadas y refinadas (ver «Decisiones»).
 
 ## Historias de usuario
 
 1. **Una reserva.** Como recepcionista, si un paciente no puede venir, o el profesional pide otro día, cambio la reserva a otro día y hora sin perder el historial ni el pago.
 2. **Varias a la vez.** Como recepcionista, si un profesional cambia su horario de atención o no vino un día, veo todas las reservas afectadas de ese día y las paso a otro día. Puedo moverlas todas o elegir algunas.
 3. **No vino el profesional.** Las que no se pueden mover todavía (el paciente no contesta) quedan marcadas, no desaparecen.
+
+## Principio: reutilizar lo que el framework ya tiene
+
+La lista de servicios (`crudview` → `targetlist` → `listselect`) ya resuelve la selección múltiple: casilla por fila, contador «k / N», «seleccionar todo» y pie de acciones. **No se escribe lógica de selección nueva**: la columna de horas del mesón (`deskaside__slots-col`, hoy filas armadas a mano en `ui/deskview.go`) pasa a usar `listselect.Mode`, `RowOf` y `Header`. Solo se amplía `listselect` donde falta algo (etapa 1).
 
 ## Lo que ya existe (verificado en el código)
 
@@ -15,29 +19,35 @@ Estado: **borrador para revisión del dueño** (no ejecutado). Pendiente de deci
 | Estados `RESCHEDULED` y `CONFLICTED`, evento `RESCHEDULE` | `fsm.go` | — |
 | Crear una reserva que reemplaza a otra: `RescheduledFromId`; la original pasa a `RESCHEDULED` en la misma transacción y se publica `EventReservationRescheduled` | `rule_reservation_create.go`, `service.go` (`rescheduleOriginal`) | La pantalla nunca lo usa para reagendar: solo «Reservar de nuevo» desde el historial |
 | Recomputación de conflictos: al cambiar el horario del profesional, las reservas que ya no caben pasan a `CONFLICTED` | `rule_conflict_recompute_create.go`, `rule_work_calendar_*` | — |
-| Lectura de las reservas en conflicto de un profesional | `rule_conflicting_reservation_read.go` | La pantalla de reservas solo muestra la etiqueta «Conflicto» |
-| Pantalla de reservas: solo botones de estado (confirmar, cancelar, completar, no vino) | `ui/reservationsview.go` | Sin acción «Cambiar de día» |
+| Lectura de las reservas en conflicto de un profesional | `rule_conflicting_reservation_read.go` | La pantalla solo muestra la etiqueta «Conflicto» |
+| Columna de horas del mesón: reservas del día y horas libres, con profesional y día ya elegidos | `ui/deskview.go` (`buildBookedSlotRow`, `buildFreeSlotRow`) | Filas a mano, sin casilla ni contador |
+| Modo de selección múltiple (casilla, «k / N», seleccionar todo) | `webtyp/components/listselect` | Sin ícono de acción neutra ni filas no seleccionables |
 | Cambio de otro campo de una reserva | `rule_reservation_update.go` rechaza todo salvo `status` (`ErrOnlyStatusChanges`) | Es a propósito: **mover = crear la nueva y marcar la original**, no editar la hora |
 
-Conclusión: el modelo ya sabe reagendar; lo que falta es la **pantalla** y la **acción en lote**.
+Conclusión: el modelo ya sabe reagendar; falta la **selección en el mesón** y la **acción en lote**.
 
-## Decisiones del dueño
+## Decisiones
 
-**D1 — Cómo se elige el nuevo día en el caso de una reserva.**
-- A) Se reutiliza el flujo de reservar del mostrador (profesional → día → hora) precargado con paciente y servicio; al confirmar se crea con `RescheduledFromId`. **Recomendado**: cero pantalla nueva, mismas reglas de disponibilidad y de sobrecupo, una sola forma de elegir hora.
-- B) Un formulario propio solo de día y hora. Duplica la lógica de disponibilidad.
+**Dónde vive la selección.** En la columna de horas del mesón, con profesional y día ya elegidos. La pantalla «Reservas» no cambia.
 
-**D2 — Cómo se mueven varias.**
-- A) **Asistente por lote** (recomendado): se elige profesional y día (o rango) → lista de reservas con casilla → se elige día destino → el sistema propone para cada una la primera hora libre más cercana a la original, se revisa y se confirma todo en una transacción; las que no caben quedan en una lista «sin hora» y siguen `CONFLICTED`.
-- B) Mover de a una con la acción de D1, repetida. Sin trabajo nuevo, pero con 20 reservas es inviable.
+**Un solo camino (refina D1-A y D2-A).** Una reserva es un lote de 1: se marca, se elige el día destino en el calendario del mesón y se revisa la propuesta (hora antigua → hora nueva). Para otra hora se toca un horario libre de esa columna. No hay formulario aparte de día y hora ni lógica de disponibilidad duplicada.
+
+**Qué filas se pueden marcar.** Solo `PENDING`, `CONFIRMED` y `CONFLICTED`. Las demás se ven sin casilla y «seleccionar todo» las salta; el contador «k / N» cuenta solo las movibles.
+
+**Sin operación con nombre** (regla de `AGENTS.md`):
+- *Proponer* = modelo de lectura `ReservationMoveProposal` (solo `Read`, sin tabla): recibe ids y día destino, devuelve para cada reserva la hora propuesta o el motivo por el que no cabe. No escribe nada.
+- *Confirmar* = **crear** un registro `ReservationMove` (ids + horas aceptadas). Su regla crea las nuevas reservas con `RescheduledFromId` y marca las originales `RESCHEDULED` en una sola transacción; si una falla, ninguna cambia. Las que no caben siguen `CONFLICTED` y aparecen en la lista «sin hora».
 
 ## Etapas (cada una deja `gotest` verde)
 
-1. **Acción «Cambiar de día» en una reserva** (D1-A). La pantalla de reservas abre el flujo con `RescheduledFromId`; solo para `PENDING`, `CONFIRMED` y `CONFLICTED`. Prueba de comportamiento: la original queda `RESCHEDULED`, la nueva `PENDING`/`CONFIRMED`, el precio y el pago se conservan y se avisa al paciente.
-2. **Regla de lote** en el módulo: operación `reservation_move` (lista de ids + día destino) → devuelve para cada reserva la hora propuesta o el motivo por el que no cabe. Sin escribir nada (solo propone). Pruebas: respeta duración, descanso, bloqueos y sobrecupo; no propone dos reservas en la misma hora.
-3. **Confirmación del lote**: crea las nuevas y marca las originales en una sola transacción; si una falla, ninguna cambia. Prueba: atomicidad.
-4. **Pantalla del asistente** (D2-A): entrada desde la lista de conflictos del profesional («Hay N reservas que ya no caben») y desde «No vino hoy». Revisar el resultado en el navegador (escritorio y teléfono).
-5. **Aviso al paciente** de cada cambio. Revisar primero qué canal ya existe (`EventReservationRescheduled` ya se publica) antes de crear nada.
+Antes de cada etapa: commit de respaldo de los repos que se tocan (`appointment_booking`, y `webtyp` en la etapa 1). Cambios con reemplazos pequeños, revisados en vivo con el MCP.
+
+1. **`listselect` (repo `webtyp/components`).** (a) Modo «acción neutra» con ícono de calendario en la casilla, junto a tacho y lápiz. (b) Filas no seleccionables: sin casilla, saltadas por «seleccionar todo» y fuera del contador. Pruebas de comportamiento (conteo, seleccionar todo, orden de `CheckedIDs`). Publicar con `gopush`.
+2. **Selección en el mesón.** La columna de horas usa `listselect.Mode`, `RowOf` y `Header`; entrada al modo de selección; pie con «Cambiar de día (N)» con el estilo del pie de servicios; las horas libres siguen funcionando fuera del modo. Revisar en el navegador (escritorio y teléfono).
+3. **Proponer.** Modelo de lectura `ReservationMoveProposal`. Pruebas: respeta duración, descanso, bloqueos y sobrecupo; primera hora libre más cercana a la original; nunca dos reservas en la misma hora; motivo claro cuando no cabe.
+4. **Confirmar.** Registro `ReservationMove` y su regla. Pruebas: atomicidad (una falla, ninguna cambia); la original queda `RESCHEDULED`, la nueva `PENDING`/`CONFIRMED`; precio y pago se conservan; las que no caben siguen `CONFLICTED`.
+5. **Flujo en pantalla.** Tras «Cambiar de día (N)»: elegir día destino en el calendario del mesón → ver propuesta (hora antigua → nueva, tocar un horario libre para cambiarla) → confirmar. Entradas extra: desde «Hay N reservas que ya no caben» (conflictos del profesional) y desde «No vino hoy». Revisar en el navegador (escritorio y teléfono).
+6. **Aviso al paciente** de cada cambio. Revisar primero qué canal ya existe (`EventReservationRescheduled` ya se publica) antes de crear nada.
 
 ## Fuera de alcance
 
