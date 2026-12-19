@@ -167,6 +167,7 @@ const (
 	textDeskHistoryEmpty  lang.Text = "No reservations found for this patient"
 	textDeskNoDaySlots    lang.Text = "No reservations or free slots for this date"
 	textDeskSelectPatient lang.Text = "Select a patient and a time slot first"
+	textDeskPatientFound  lang.Text = "Patient found"
 	textDeskBackToVoucher lang.Text = "Back"
 	textDeskClinicAllDay  lang.Text = "All clinic reservations"
 )
@@ -608,6 +609,7 @@ func (v *DeskView) rebuildPatientBar() {
 		if v.steps.Patient != nil {
 			bar.Child(Div().Set(clsDeskSearch.AsAttr()).Child(v.steps.Patient.Render(func(id, name string) {
 				v.setPatient(id, name, "", "", "")
+				v.bookIfReady(true)
 			})))
 		}
 		if v.steps.OpenForm != nil {
@@ -657,6 +659,7 @@ func (v *DeskView) openNewPatientForm() {
 		v.showOpenForm.Set(false)
 		v.openFormSlot.Set(nil)
 		v.setPatient(res.ID, res.Label, "", "", "")
+		v.bookIfReady(false)
 	}, func() {
 		v.showOpenForm.Set(false)
 		v.openFormSlot.Set(nil)
@@ -686,6 +689,25 @@ func (v *DeskView) setPatientFromPicker(id, name string) {
 	v.syncFooter() // ✔ se enciende cuando ya hay paciente
 	v.reloadPatientHistory()
 	v.renderVoucher()
+	if id != "" {
+		v.bookIfReady(true)
+	}
+}
+
+// bookIfReady reserva de inmediato la hora elegida cuando el paciente recién buscado (o registrado) completa lo que
+// faltaba: la recepcionista ya filtró, ya ofreció la hora y solo faltaba el RUT, así que no hay un paso «confirmar»
+// de por medio. Solo en una reserva nueva: abrir una existente o mover reservas nunca reserva sola.
+func (v *DeskView) bookIfReady(found bool) {
+	if v.editingID != "" || v.slotUTC == 0 || v.patientID == "" || v.busy.Get() || v.move.mode.On().Get() {
+		return
+	}
+	if _, ok := v.currentOffer(); !ok {
+		return
+	}
+	if found {
+		v.notifyText(msgtype.Success, textDeskPatientFound)
+	}
+	v.save()
 }
 
 func (v *DeskView) setPatient(id, name, doc, phone, email string) {
@@ -1439,7 +1461,7 @@ func (v *DeskView) save() {
 			v.notifyErr(err)
 			return
 		}
-		v.afterSaved()
+		v.afterSaved(id)
 	})
 }
 
@@ -1454,14 +1476,23 @@ func (v *DeskView) updateExisting() {
 				v.notifyErr(err)
 				return
 			}
-			v.afterSaved()
+			v.afterSaved("")
 		})
 }
 
-func (v *DeskView) afterSaved() {
+// afterSaved deja a la vista lo recién guardado. newID es la reserva nueva ("" al actualizar una existente): queda
+// abierta en el visor y marcada en el listado, y el paciente sigue cargado con su historial; limpiar es decisión de quien
+// atiende (la × o buscar a otro), nunca un efecto de guardar.
+func (v *DeskView) afterSaved(newID string) {
 	v.notifyText(msgtype.Success, textDeskSaved)
 	if v.autoPrint.Get() {
 		_ = v.viewer.Print()
+	}
+	if newID != "" {
+		v.editingID = newID
+		v.selectedSlot.Set("res:" + newID)
+		v.syncFooter()
+		v.renderVoucher()
 	}
 	v.reloadAgenda()
 	if v.patientID != "" {

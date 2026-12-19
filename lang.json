@@ -62,6 +62,7 @@
     "Overbooking": ["Sobrecupo", "超额预订", "ओवरबुकिंग", "حجز زائد", "Overbooking", "Surréservation", "Überbuchung", "Овербукинг"],
     "Paid": ["Pagada", "已付款", "भुगतान हो गया", "مدفوع", "Pago", "Payé", "Bezahlt", "Оплачено"],
     "Patient": ["Paciente", "病人", "मरीज", "المريض", "Paciente", "Patient", "Patient", "Пациент"],
+    "Patient found": ["Paciente encontrado", "已找到患者", "रोगी मिल गया", "تم العثور على المريض", "Paciente encontrado", "Patient trouvé", "Patient gefunden", "Пациент найден"],
     "Patient history": ["Historial del paciente", "患者历史", "रोगी का इतिहास", "سجل المريض", "Histórico do paciente", "Historique du patient", "Patientenverlauf", "История пациента"],
     "Pay online": ["Pagar en línea", "在线支付", "ऑनलाइन भुगतान करें", "الدفع عبر الإنترنت", "Pagar online", "Payer en ligne", "Online bezahlen", "Оплатить онлайн"],
     "Payment and confirmation": ["Pago y confirmación", "付款和确认", "भुगतान और पुष्टि", "الدفع والتأكيد", "Pagamento e confirmação", "Paiement et confirmation", "Zahlung und Bestätigung", "Оплата и подтверждение"],
