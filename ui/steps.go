@@ -26,6 +26,12 @@ type PatientStepCreatable interface {
 	SetOnCreate(fn func(term string))
 }
 
+// PatientStepFocusable es una capacidad opcional de PatientStep: enfoca el buscador de pacientes
+// (p. ej. al seleccionar una hora libre para iniciar una reserva nueva).
+type PatientStepFocusable interface {
+	Focus()
+}
+
 // PaymentStep es el paso «cobro» de la reserva de mesón con pago requerido. Este módulo no conoce pagos; la app lo
 // implementa con la pantalla de payment_manager y lo pasa en Steps.
 type PaymentStep interface {

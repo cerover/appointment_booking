@@ -121,7 +121,7 @@ func deskAsideCSS() *css.Stylesheet {
 		Part(ui.PartAsideCalendar, widgetstyle.Stack(widgetstyle.Space1), widgetstyle.Width(widgetstyle.Compact), widgetstyle.KeepSize(), widgetstyle.Fill(), widgetstyle.Scroll()).
 		Part(ui.PartAsideSlotsCol, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Fill(), widgetstyle.Grow()).
 		Part(ui.PartAsideSlotsHead, widgetstyle.FontSize(widgetstyle.TextSm), widgetstyle.FontWeight(widgetstyle.WeightBold), widgetstyle.KeepSize(), widgetstyle.CenterContent()).
-		Part(ui.PartAsideSlotsList, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Grow(), widgetstyle.Scroll()).
+		Part(ui.PartAsideSlotsList, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Grow(), widgetstyle.Scroll(), widgetstyle.ScrollCue()).
 		Part(ui.PartAsideSlotRow, widgetstyle.Anchor(), widgetstyle.Row(widgetstyle.Space2), widgetstyle.OneLine(), widgetstyle.As(widgetstyle.Inset), widgetstyle.Interactive(widgetstyle.Inset), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd)).
 		When(widget.Selected, ui.PartAsideSlotRow, widgetstyle.As(widgetstyle.Accent)).
 		Part(ui.PartAsideSlotFree, widgetstyle.Row(widgetstyle.Space2), widgetstyle.OneLine(), widgetstyle.As(widgetstyle.Field), widgetstyle.Interactive(widgetstyle.Field), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd)).
@@ -137,7 +137,7 @@ func deskAsideCSS() *css.Stylesheet {
 		Part(ui.PartAsideTagDanger, widgetstyle.As(widgetstyle.DangerWash), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.PadInline(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs), widgetstyle.FontWeight(widgetstyle.WeightBold)).
 		Part(ui.PartAsideTagDone, widgetstyle.As(widgetstyle.Subtle), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.PadInline(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs)).
 		Part(ui.PartAsideHistBar, widgetstyle.Row(widgetstyle.Space2)).
-		Part(ui.PartAsideHistList, widgetstyle.Stack(widgetstyle.Space2)).
+		Part(ui.PartAsideHistList, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Scroll()).
 		Part(ui.PartAsideHistRow, widgetstyle.Stack(widgetstyle.Space1), widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space3), widgetstyle.Round(widgetstyle.RadiusMd)).
 		Part(ui.PartAsideHistTop, widgetstyle.Row(widgetstyle.Space2)).
 		Part(ui.PartAsideHistFoot, widgetstyle.Row(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs)).

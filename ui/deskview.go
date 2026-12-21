@@ -1197,6 +1197,9 @@ func (v *DeskView) selectFreeSlot(sl ab.BookableSlot) {
 	v.autoCashier.Set(v.steps.CashierEnabled)
 	v.syncFooter()
 	v.renderVoucher()
+	if pf, ok := v.steps.Patient.(PatientStepFocusable); ok {
+		pf.Focus()
+	}
 }
 
 func (v *DeskView) selectExistingReservation(r ab.DeskReservation) {

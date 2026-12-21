@@ -3,8 +3,8 @@
 package ui
 
 import (
-	"syscall/js"
 	"testing"
+	"webtyp.com/js"
 
 	ab "github.com/veltylabs/appointment_booking"
 	"webtyp.com/document"
