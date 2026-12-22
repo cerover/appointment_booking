@@ -3,7 +3,7 @@ module github.com/veltylabs/appointment_booking
 go 1.27.4
 
 require (
-	webtyp.com/components v0.8.106
+	webtyp.com/components v0.8.107
 	webtyp.com/crud v0.0.56
 	webtyp.com/crypto v0.0.34
 	webtyp.com/css v0.4.44
@@ -35,7 +35,7 @@ require (
 )
 
 require (
-	github.com/veltylabs/appointment_booking/stories v0.3.132 // indirect
+	github.com/veltylabs/appointment_booking/stories v0.3.133 // indirect
 	webtyp.com/await v0.1.3 // indirect
 	webtyp.com/backoff v0.2.5 // indirect
 	webtyp.com/base64 v0.0.6 // indirect
