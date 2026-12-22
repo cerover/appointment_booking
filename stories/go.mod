@@ -5,7 +5,7 @@ go 1.27.4
 replace github.com/veltylabs/appointment_booking => ..
 
 require (
-	github.com/veltylabs/appointment_booking v0.3.132
+	github.com/veltylabs/appointment_booking v0.3.133
 	webtyp.com/apptest v0.0.19
 	webtyp.com/components v0.8.106
 	webtyp.com/lang v0.1.25
@@ -34,7 +34,7 @@ require (
 	webtyp.com/crud v0.0.56 // indirect
 	webtyp.com/crypto v0.0.34 // indirect
 	webtyp.com/css v0.4.44 // indirect
-	webtyp.com/dbsync v0.3.126 // indirect
+	webtyp.com/dbsync v0.3.127 // indirect
 	webtyp.com/dbus v0.1.1 // indirect
 	webtyp.com/ddl v0.0.68 // indirect
 	webtyp.com/definitioncheck v0.0.18 // indirect
