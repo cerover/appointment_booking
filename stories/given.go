@@ -30,15 +30,10 @@ var (
 	clsDeskPrimary   = bookingui.NameDeskView.Class(bookingui.PartDeskPrimary)
 	clsDeskViewer    = bookingui.NameDeskView.Class(bookingui.PartDeskViewer)
 
-	textContinue       = lang.Translate("Continue").String()
-	textConfirmBooking = lang.Translate("Confirm booking").String()
-	textBookingDone    = lang.Translate("Booking confirmed").String()
-	textNewBooking     = lang.Translate("New booking").String()
-	textTimeJustTaken  = lang.Translate("That time was just taken").String()
-	textDeskSaved      = lang.Translate("Reservation saved").String()
-	textDeskHistory    = lang.Translate("History").String()
-	textAddNote        = lang.Translate("Add a note").String()
-	textEditNote       = lang.Translate("Edit note").String()
+	textTimeJustTaken = func() string { return lang.Translate("That time was just taken").String() }
+	textDeskHistory   = func() string { return lang.Translate("History").String() }
+	textAddNote       = func() string { return lang.Translate("Add a note").String() }
+	textEditNote      = func() string { return lang.Translate("Edit note").String() }
 )
 
 // Given es lo que las historias de appointment_booking necesitan de otros dominios, armado por la app.
@@ -140,7 +135,7 @@ func BookSlot(ses *apptest.Session, specialty, service, professional, dateYYYYMM
 	pickPatient(ses, patientRut, patientName)
 	Reservation(ses, patientName).ExpectVisible()
 	if confirm { // nace «Pendiente»: la condición se cambia solo desde el ⋮ de su fila (RECEPTION_DESK D5)
-		rowmenu.Drive(Reservation(ses, patientName)).Choose(textConfirmed)
+		rowmenu.Drive(Reservation(ses, patientName)).Choose(textConfirmed())
 		ses.Find(undobar.NameUndoBar.Root()).ExpectVisible()
 		ses.Find(undobar.NameUndoBar.Root()).ExpectGone() // el cambio se guarda al vencer el plazo de «Deshacer» (6 s)
 	}
@@ -154,13 +149,13 @@ func Reservation(ses *apptest.Session, patient string) *apptest.Element {
 
 // AddNote deja la primera observación note en la reserva del paciente patient desde su ⋮.
 func AddNote(ses *apptest.Session, patient, note string) {
-	noteFromMenu(ses, patient, textAddNote, note)
+	noteFromMenu(ses, patient, textAddNote(), note)
 }
 
 // WriteNote edita la observación note en la reserva del paciente patient desde su ⋮, solo con el teclado: el campo
 // tiene que abrirse con el cursor dentro, y Enter la guarda.
 func WriteNote(ses *apptest.Session, patient, note string) {
-	noteFromMenu(ses, patient, textEditNote, note)
+	noteFromMenu(ses, patient, textEditNote(), note)
 }
 
 func noteFromMenu(ses *apptest.Session, patient, action, note string) {

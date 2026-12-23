@@ -45,7 +45,7 @@ var TakenSlotNotOfferedAndRaceOneWins = apptest.Story[Given]{
 
 		// Sesión 2 intenta guardar la misma hora al elegir paciente: recibe el aviso y 09:00 ya no está libre.
 		g.PickExistingPatientInStep(s2, "11222333-9", "Camila Soto")
-		s2.ExpectPageText(textTimeJustTaken)
+		s2.ExpectPageText(textTimeJustTaken())
 		PickCalendarDate(s2, dateStr)
 		s2.Find(clsAsideSlotFree).WithText("09:30").ExpectVisible()
 		s2.Find(clsAsideSlotFree).WithText("09:00").ExpectGone()

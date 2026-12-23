@@ -14,12 +14,12 @@ var (
 	clsResRow     = bookingui.NameReservationsView.Class(bookingui.PartResRow)
 	clsResStatus  = bookingui.NameReservationsView.Class(bookingui.PartResStatus)
 	clsResAction  = bookingui.NameReservationsView.Class(bookingui.PartResAction)
-	textConfirm   = lang.Translate("Confirm").String()
-	textCancel    = lang.Translate("Cancel").String()
-	textNoShow    = lang.Translate("No show").String()
-	textPending   = lang.Translate("Pending").String()
-	textConfirmed = lang.Translate("Confirmed").String()
-	textCancelled = lang.Translate("Cancelled").String()
+	textConfirm   = func() string { return lang.Translate("Confirm").String() }
+	textCancel    = func() string { return lang.Translate("Cancel").String() }
+	textNoShow    = func() string { return lang.Translate("No show").String() }
+	textPending   = func() string { return lang.Translate("Pending").String() }
+	textConfirmed = func() string { return lang.Translate("Confirmed").String() }
+	textCancelled = func() string { return lang.Translate("Cancelled").String() }
 )
 
 // StatusTransitionsUpdateTheList: confirmar, cancelar y «no asistió» cambian el estado visible en «Reservas».
@@ -56,21 +56,21 @@ var StatusTransitionsUpdateTheList = apptest.Story[Given]{
 
 		camila := admin.Find(clsResRow).WithText("Camila Soto")
 		camila.ExpectVisible()
-		camila.Child(clsResStatus).WithText(textPending).ExpectVisible()
+		camila.Child(clsResStatus).WithText(textPending()).ExpectVisible()
 
 		// Confirmar a Camila Soto.
-		camila.Child(clsResAction).WithText(textConfirm).Click()
-		camila.Child(clsResStatus).WithText(textConfirmed).ExpectVisible()
+		camila.Child(clsResAction).WithText(textConfirm()).Click()
+		camila.Child(clsResStatus).WithText(textConfirmed()).ExpectVisible()
 
 		// Marcar «No asistió» a Camila Soto.
-		camila.Child(clsResAction).WithText(textNoShow).Click()
-		camila.Child(clsResStatus).WithText(textNoShow).ExpectVisible()
+		camila.Child(clsResAction).WithText(textNoShow()).Click()
+		camila.Child(clsResStatus).WithText(textNoShow()).ExpectVisible()
 
 		// Cancelar a Pedro Lagos (desde Pendiente).
 		pedro := admin.Find(clsResRow).WithText("Pedro Lagos")
 		pedro.ExpectVisible()
-		pedro.Child(clsResStatus).WithText(textPending).ExpectVisible()
-		pedro.Child(clsResAction).WithText(textCancel).Click()
-		pedro.Child(clsResStatus).WithText(textCancelled).ExpectVisible()
+		pedro.Child(clsResStatus).WithText(textPending()).ExpectVisible()
+		pedro.Child(clsResAction).WithText(textCancel()).Click()
+		pedro.Child(clsResStatus).WithText(textCancelled()).ExpectVisible()
 	},
 }
