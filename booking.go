@@ -111,7 +111,8 @@ func bookableLess(a, b BookableService) bool {
 
 // ListServiceAvailability devuelve las horas de un servicio (§3): las de un
 // profesional, o las de todos los que lo ofrecen ("cualquiera"); si dos tienen
-// la misma hora queda el primero en el orden de ListBookableServices. Con
+// la misma hora queda el primero en el orden de ListBookableServices. Sin
+// servicio y con profesional une las horas de todos sus servicios. Con
 // IncludeTaken y un profesional fijo agrega sus horas ya reservadas (sobrecupo).
 func (m *Module) ListServiceAvailability(tenantId, serviceId, staffId string, from, to time.Unix, includeTaken bool) ([]BookableSlot, error) {
 	bookable, err := m.ListBookableServices(tenantId, "")
@@ -119,9 +120,15 @@ func (m *Module) ListServiceAvailability(tenantId, serviceId, staffId string, fr
 		return nil, err
 	}
 	out := []BookableSlot{}
+	offerId := "" // la oferta del servicio pedido; sin servicio, cada hora tomada lleva la de su reserva
+	matched := false
 	for _, svc := range bookable {
-		if svc.ServiceId != serviceId || (staffId != "" && svc.StaffId != staffId) { // V1, V2
+		if (serviceId != "" && svc.ServiceId != serviceId) || (staffId != "" && svc.StaffId != staffId) { // V1, V2
 			continue
+		}
+		matched = true
+		if serviceId != "" {
+			offerId = svc.OfferId
 		}
 		free, err := m.ListAvailability(tenantId, svc.StaffId, svc.OfferId, from, to)
 		if err != nil { // V3
@@ -130,20 +137,24 @@ func (m *Module) ListServiceAvailability(tenantId, serviceId, staffId string, fr
 		for _, s := range free {
 			out = addSlot(out, BookableSlot{StartUtc: s.StartUtc, EndUtc: s.EndUtc, StaffId: svc.StaffId, OfferId: svc.OfferId})
 		}
-		if includeTaken && staffId != "" { // V4
-			fromUtc := m.at(from, 0)
-			_, toUtc, _ := m.zone.Day(dateOf(to))
-			reserved, err := m.repoOn(m.store).ListReservationsByStaff(svc.StaffId, fromUtc, toUtc)
-			if err != nil {
-				return nil, err
+	}
+	if matched && includeTaken && staffId != "" { // V4
+		fromUtc := m.at(from, 0)
+		_, toUtc, _ := m.zone.Day(dateOf(to))
+		reserved, err := m.repoOn(m.store).ListReservationsByStaff(staffId, fromUtc, toUtc)
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range reserved {
+			if !holdsSlot(r.Status) {
+				continue
 			}
-			for _, r := range reserved {
-				if !holdsSlot(r.Status) {
-					continue
-				}
-				out = addSlot(out, BookableSlot{StartUtc: time.Unix(r.ReservationTime), EndUtc: time.Unix(r.ReservationTime + r.DurationMinSnapshot*60),
-					StaffId: svc.StaffId, OfferId: svc.OfferId, Taken: true})
+			offer := offerId
+			if offer == "" {
+				offer = r.EmployeeServiceConfigId
 			}
+			out = addSlot(out, BookableSlot{StartUtc: time.Unix(r.ReservationTime), EndUtc: time.Unix(r.ReservationTime + r.DurationMinSnapshot*60),
+				StaffId: staffId, OfferId: offer, Taken: true})
 		}
 	}
 	for i := 1; i < len(out); i++ {

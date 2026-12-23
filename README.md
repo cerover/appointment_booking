@@ -38,7 +38,7 @@ pasos «paciente» y «cobro» ([`ui.Steps`](ui/steps.go)).
 package main
 
 import (
-	appointmentbooking "github.com/veltylabs/appointment_booking"
+	appointmentbooking "github.com/cerover/appointment_booking"
 	"webtyp.com/fmt"
 	"webtyp.com/orm"
 	"webtyp.com/storage/mem"

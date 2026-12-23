@@ -16,8 +16,8 @@ import (
 // internal/reflectlite into the wasm binary.
 const (
 	ErrCalendarConfigExists      model.Conflict = "this professional already has a calendar"
-	ErrStatusRequired            model.Invalid  = "a reservation update must send its status"
-	ErrOnlyStatusChanges         model.Invalid  = "only the status of a reservation can change"
+	ErrStatusOrNoteRequired      model.Invalid  = "a reservation update must send its status or its note"
+	ErrOnlyStatusOrNoteChange    model.Invalid  = "only the status or the note of a reservation can change"
 	ErrInvalidDuration           model.Invalid  = "the service duration must be at least 1 minute"
 	ErrCalendarConfigNotFound    model.NotFound = "no calendar config for this professional"
 	ErrSlotTaken                 model.Conflict = "slot taken"
@@ -107,18 +107,18 @@ func (p *ScheduleChangedPayload) DecodeFields(r model.FieldReader) {
 }
 
 type Module struct {
-	db       *orm.DB
-	store    *orm.Store
-	ids      model.IDGenerator
+	db             *orm.DB
+	store          *orm.Store
+	ids            model.IDGenerator
 	staff          StaffReader
 	catalog        CatalogReader
 	serviceOptions ServiceOptionReader
 	patients       PatientDirectory
-	pub      events.Publisher
-	hours    OpeningHours
-	payments PaymentGateway
-	zone     time.Zone
-	tenantID string
+	pub            events.Publisher
+	hours          OpeningHours
+	payments       PaymentGateway
+	zone           time.Zone
+	tenantID       string
 
 	watchMu  sync.Mutex
 	watchers []func(staffID string) // WatchStaffAgenda
@@ -135,8 +135,8 @@ type Deps struct {
 	// Subscriber escucha los avisos entre módulos (el mismo broker que Publisher): con él, WatchStaffAgenda avisa
 	// cada cambio de una reserva. Opcional — nil = WatchStaffAgenda nunca llama.
 	Subscriber events.Subscriber
-	Zone      time.Zone         // obligatoria
-	TenantID  string            // requerido: el módulo atiende a un solo tenant
+	Zone       time.Zone // obligatoria
+	TenantID   string    // requerido: el módulo atiende a un solo tenant
 }
 
 func depErr(name string) error {
@@ -171,12 +171,12 @@ func New(db *orm.DB, deps Deps) (*Module, error) {
 		staff:          deps.Staff,
 		catalog:        deps.Catalog,
 		serviceOptions: svcOpts,
-		patients: deps.Patients,
-		pub:      deps.Publisher,
-		hours:    deps.Hours,
-		payments: deps.Payments,
-		zone:     deps.Zone,
-		tenantID: deps.TenantID,
+		patients:       deps.Patients,
+		pub:            deps.Publisher,
+		hours:          deps.Hours,
+		payments:       deps.Payments,
+		zone:           deps.Zone,
+		tenantID:       deps.TenantID,
 	}
 	if deps.Subscriber != nil {
 		m.listenAgenda(deps.Subscriber)
@@ -234,5 +234,3 @@ func (m *Module) limitsForWeekday(dow int) (time.DayLimits, error) {
 	}
 	return m.hours.WeekdayLimits(dow)
 }
-
-

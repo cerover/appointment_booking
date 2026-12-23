@@ -6,7 +6,7 @@ import (
 	. "webtyp.com/dom"
 	. "webtyp.com/html"
 
-	ab "github.com/veltylabs/appointment_booking"
+	ab "github.com/cerover/appointment_booking"
 )
 
 // staffPicker es el selector de profesional que Horario, Servicios y Reserva

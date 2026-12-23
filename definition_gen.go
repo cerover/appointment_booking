@@ -1585,9 +1585,10 @@ func (*ReservationMoveProposalList) Allow() model.Action { return ReservationMov
 type ReservationMove struct {
 	Id string
 	TenantId string
-	Items []ReservationMoveItem
+	ReservationId string
+	NewId string
+	NewTime time.Unix
 	TargetStaffId string
-	Moved int64
 	ActorId string
 	CreatedAt time.Nano
 }
@@ -1596,21 +1597,17 @@ func (m *ReservationMove) ModelName() string { return "reservation_move" }
 
 func (m *ReservationMove) Schema() []model.Field { return ReservationMoveModel.Fields }
 
-func (m *ReservationMove) Pointers() []any { return []any{&m.Id, &m.TenantId, &m.Items, &m.TargetStaffId, &m.Moved, &m.ActorId, (*int64)(&m.CreatedAt)} }
+func (m *ReservationMove) Pointers() []any { return []any{&m.Id, &m.TenantId, &m.ReservationId, &m.NewId, (*int64)(&m.NewTime), &m.TargetStaffId, &m.ActorId, (*int64)(&m.CreatedAt)} }
 
 func (m *ReservationMove) IsNil() bool { return m == nil }
 
 func (m *ReservationMove) EncodeFields(w model.FieldWriter) {
 	if m.Id != "" { w.String("id", m.Id) }
 	w.String("tenant_id", m.TenantId)
-		{
-			arr := w.Array("items", len(m.Items))
-			for _, x := range m.Items {
-				arr.Object(&x)
-			}
-		}
+	w.String("reservation_id", m.ReservationId)
+	w.String("new_id", m.NewId)
+	w.Int("new_time", int64(m.NewTime))
 	if m.TargetStaffId != "" { w.String("target_staff_id", m.TargetStaffId) }
-	if m.Moved != 0 { w.Int("moved", m.Moved) }
 	if m.ActorId != "" { w.String("actor_id", m.ActorId) }
 	if m.CreatedAt != 0 { w.Int("created_at", int64(m.CreatedAt)) }
 }
@@ -1618,15 +1615,10 @@ func (m *ReservationMove) EncodeFields(w model.FieldWriter) {
 func (m *ReservationMove) DecodeFields(r model.FieldReader) {
 	if v, ok := r.String("id"); ok { m.Id = v }
 	if v, ok := r.String("tenant_id"); ok { m.TenantId = v }
-	if arr, ok := r.Array("items"); ok {
-		n := arr.Len()
-		m.Items = make([]ReservationMoveItem, n)
-		for i := 0; i < n; i++ {
-			arr.Object(i, &m.Items[i])
-		}
-	}
+	if v, ok := r.String("reservation_id"); ok { m.ReservationId = v }
+	if v, ok := r.String("new_id"); ok { m.NewId = v }
+	if v, ok := r.Int("new_time"); ok { m.NewTime = time.Unix(v) }
 	if v, ok := r.String("target_staff_id"); ok { m.TargetStaffId = v }
-	if v, ok := r.Int("moved"); ok { m.Moved = v }
 	if v, ok := r.String("actor_id"); ok { m.ActorId = v }
 	if v, ok := r.Int("created_at"); ok { m.CreatedAt = time.Nano(v) }
 }
@@ -1650,17 +1642,19 @@ func (*ReservationMoveList) Allow() model.Action { return ReservationMoveModel.A
 var ReservationMove_ = struct {
 	Id string
 	TenantId string
-	Items string
+	ReservationId string
+	NewId string
+	NewTime string
 	TargetStaffId string
-	Moved string
 	ActorId string
 	CreatedAt string
 }{
 	Id: "id",
 	TenantId: "tenant_id",
-	Items: "items",
+	ReservationId: "reservation_id",
+	NewId: "new_id",
+	NewTime: "new_time",
 	TargetStaffId: "target_staff_id",
-	Moved: "moved",
 	ActorId: "actor_id",
 	CreatedAt: "created_at",
 }

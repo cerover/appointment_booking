@@ -3,7 +3,7 @@ package ui
 import (
 	"webtyp.com/dom"
 
-	ab "github.com/veltylabs/appointment_booking"
+	ab "github.com/cerover/appointment_booking"
 )
 
 // OnlineID es la pantalla de reserva online (paciente invitado); también es el

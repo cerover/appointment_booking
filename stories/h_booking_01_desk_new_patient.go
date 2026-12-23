@@ -30,9 +30,7 @@ var DeskBooksFreeSlotWithNewPatient = apptest.Story[Given]{
 
 		g.FillNewPatientInStep(admin, "11222333-9", "Camila Soto", "+56912345678", "camila@ejemplo.cl")
 
-		// Panel único v3: 1 clic guarda la reserva y la muestra en la agenda del día.
-		admin.Find(clsDeskPrimary).Click()
-		admin.ExpectPageText(textDeskSaved)
+		// Panel único v3 (RECEPTION_DESK D5): al elegir paciente sobre una hora libre la reserva se guarda sola.
 		admin.Find(clsAsideSlotRow).WithText("Camila Soto").ExpectVisible()
 	},
 }

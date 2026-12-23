@@ -11,6 +11,7 @@ funciones internas. El doble de la cola de llamadas externas es [queue_double_te
 | [TestReservation_NoDoubleBooking](../tests/reservation_test.go) | Dos reservas de la misma hora: la segunda se rechaza y queda una fila |
 | [TestReservation_CreatorFromCaller](../tests/reservation_test.go) | Un `creator_user_id` del cliente se rechaza; sin él, el creador es quien llama |
 | [TestReservation_StatusTransitions](../tests/reservation_test.go) | Una transición inválida se rechaza y el estado no cambia; una válida se aplica |
+| [TestReservation_NoteEditedAlone](../tests/reservation_test.go) | La observación se edita sola o junto al estado sin tocar el resto; cualquier otro campo se rechaza |
 | [TestMoveProposal_KeepsTheTimeOfDayAndNeverOffersTheSameHourTwice](../tests/reservation_move_test.go) | Al pasar varias reservas a otro día, cada una recibe la hora libre más cercana a la suya y nunca dos la misma |
 | [TestMoveProposal_SaysWhyAReservationDoesNotFit](../tests/reservation_move_test.go) | Si el profesional no atiende ese día, la propuesta no trae hora y dice el motivo |
 | [TestMoveProposal_RefusesReservationsThatCannotBeMoved](../tests/reservation_move_test.go) | Una reserva cancelada (o terminada) no se puede mover: la propuesta lo dice |
@@ -35,6 +36,7 @@ funciones internas. El doble de la cola de llamadas externas es [queue_double_te
 | [TestExceptionCreate_ConflictsAndDeleteReleases](../tests/schedule_test.go) | Una excepción `HOLIDAY` la pone en conflicto; borrarla la libera |
 | [TestConflictRecompute_CountsChanges](../tests/schedule_test.go) | La orden `conflict_recompute` cuenta lo que cambió |
 | [TestAvailability_ExcludesBookedSlot](../tests/service_test.go) | Una hora reservada deja de ofrecerse |
+| [TestBookableSlot_StaffWithoutServiceJoinsAllServices](../tests/service_test.go) | Con solo el profesional se unen las horas de todos sus servicios sin repetir un inicio y la reservada sale tomada; sin servicio ni profesional se rechaza |
 | [TestBlockCreate_RejectsOverlap](../tests/service_test.go) | Un bloque que se solapa con otro del día se rechaza |
 | [TestBookableServices_PriceOverrideWins](../tests/service_test.go) | El precio de la configuración gana al de lista |
 | [TestCharge_PendingReservationIsPayable](../tests/service_test.go) | Una reserva `PENDING` con precio es cobrable |
@@ -53,7 +55,7 @@ funciones internas. El doble de la cola de llamadas externas es [queue_double_te
 | [TestWatchStaffAgenda_ReportsCreateAndStatusChange](../tests/agenda_watch_test.go) | El observador de agenda notifica creaciones y cambios de estado. |
 | [TestDeskCSSValidates](../tests/desk_test.go) | Las hojas `widgetstyle` del panel único de recepción (`DeskView` y `DeskAside`) validan sin errores. |
 | [TestPatientReservationHistoryAndDeskOrigin](../tests/desk_test.go) | El historial del paciente devuelve sus reservas más recientes primero sin datos clínicos y `DeskReservation` expone origen (`ONLINE`/`COUNTER`), especialidad y servicio. |
-| [H-BOOKING-04](../stories/h_booking_04_desk_history_and_filters.go) | Recepción filtra en el panel único v3, escribe nota interna (fuera del comprobante) y vuelve a reservar desde el historial del paciente («Reservar de nuevo →»). |
+| [H-BOOKING-04](../stories/h_booking_04_desk_history_and_filters.go) | Recepción filtra en el panel único v3, escribe nota interna (fuera del comprobante), vuelve a reservar desde el historial del paciente («Reservar de nuevo →») y edita la observación desde el ⋮ de la fila con el cursor ya dentro del campo. 🔴 pendiente de aprobación de usabilidad: cae en el paso 1 en `fill desk-internal-note` (tras elegir el paciente la reserva queda «Pendiente» y la nota interna ya no se muestra). Los pasos de piezas (selector de servicio, calendario, paciente) ya pasan con los conductores de `components/drive`. |
 | [TestSync_ReservationsAreTodaysOfTheProfessional](../tests/sync_test.go) | baja la agenda de hoy del profesional y sus pacientes son los de esas reservas |
 | [TestDeskView_ActivateRendersVoucher](../tests/desk_test.go) | `DeskView.Activate` renderiza el comprobante en el `mediaviewer` embebido (`<iframe>`). |
 | [TestDeskView_ClearPatientCallsReset](../ui/desk_wasm_test.go) | «Limpiar paciente» en recepción vacía el paso del paciente (`PatientStep.Reset`) una sola vez. |

@@ -4,7 +4,7 @@ import (
 	"webtyp.com/fmt"
 	"webtyp.com/time"
 
-	ab "github.com/veltylabs/appointment_booking"
+	ab "github.com/cerover/appointment_booking"
 )
 
 // Constantes para IDs determinísticos de demo

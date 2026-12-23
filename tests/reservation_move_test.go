@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	ab "github.com/veltylabs/appointment_booking"
+	ab "github.com/cerover/appointment_booking"
 	"webtyp.com/crud"
 	"webtyp.com/model"
 	"webtyp.com/time"
@@ -22,9 +22,18 @@ func (e *env) proposeMove(day string, ids ...string) []ab.ReservationMoveItem {
 	return out[0].Items
 }
 
+// move envía una fila de reservation_move por reserva, todas en una llamada (una transacción), como la pantalla.
 func (e *env) move(items ...ab.ReservationMoveItem) error {
+	return e.moveTo("", items...)
+}
+
+func (e *env) moveTo(staff string, items ...ab.ReservationMoveItem) error {
+	recs := make([]model.Model, len(items))
+	for i, it := range items {
+		recs[i] = &ab.ReservationMove{Id: "mv" + it.NewId, ReservationId: it.ReservationId, NewId: it.NewId, NewTime: time.Unix(it.NewTime), TargetStaffId: staff}
+	}
 	var out ab.ReservationMove
-	return e.create(&ab.ReservationMove{Id: "mv1", Items: items}, &out)
+	return e.do(op("reservation_move", model.Create), &crud.CreateArgs{Records: recs}, &out)
 }
 
 func (e *env) nextMonday() (time.Unix, string) {
@@ -216,10 +225,7 @@ func TestMoveConfirm_ToAnotherProfessionalCreatesTheReservationOnTheirOffer(t *t
 	s2cfg := e.scheduleStaff("s2", "v1")
 	next, _ := e.nextMonday()
 
-	var out ab.ReservationMove
-	e.must(e.create(&ab.ReservationMove{Id: "mv1", TargetStaffId: "s2", Items: []ab.ReservationMoveItem{
-		{ReservationId: "r1", NewId: "r1b", NewTime: int64(next) + 9*3600},
-	}}, &out))
+	e.must(e.moveTo("s2", ab.ReservationMoveItem{ReservationId: "r1", NewId: "r1b", NewTime: int64(next) + 9*3600}))
 
 	if got := e.reservation("r1b").EmployeeServiceConfigId; got != s2cfg {
 		t.Errorf("new reservation offer = %q, want %q (the other professional's)", got, s2cfg)

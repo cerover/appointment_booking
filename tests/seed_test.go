@@ -8,8 +8,8 @@ import (
 	"webtyp.com/storage/mem"
 	"webtyp.com/time"
 
-	ab "github.com/veltylabs/appointment_booking"
-	"github.com/veltylabs/appointment_booking/seed"
+	ab "github.com/cerover/appointment_booking"
+	"github.com/cerover/appointment_booking/seed"
 )
 
 func TestSeed_LoadPopulatesServicesAndReservations(t *testing.T) {

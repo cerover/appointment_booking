@@ -74,7 +74,7 @@ Tres defectos concretos en `appointment_booking` frenan `gotest` del módulo y l
 
 1. En `veltylabs/mjosefa-cms/go.mod`: agregar
    ```
-   replace github.com/veltylabs/appointment_booking/stories => ../modules/appointment_booking/stories
+   replace github.com/cerover/appointment_booking/stories => ../modules/appointment_booking/stories
    ```
    y correr `go mod tidy`.
 

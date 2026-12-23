@@ -30,23 +30,21 @@ var TakenSlotNotOfferedAndRaceOneWins = apptest.Story[Given]{
 		s2 := app.NewSession()
 		g.SignInAdmin(s2)
 
-		// Ambas sesiones eligen la misma hora libre (09:00) antes de guardar.
+		// Ambas sesiones eligen la misma hora libre (09:00) antes de elegir paciente.
 		OpenBookingToSlots(s1, "Medicina general", "Consulta médica", "Dra. Ana Rojas")
 		PickCalendarDate(s1, dateStr)
 		s1.Find(clsAsideSlotFree).WithText("09:00").Click()
-		g.PickExistingPatientInStep(s1, "11222333-9", "Camila Soto")
 
 		OpenBookingToSlots(s2, "Medicina general", "Consulta médica", "Dra. Ana Rojas")
 		PickCalendarDate(s2, dateStr)
 		s2.Find(clsAsideSlotFree).WithText("09:00").Click()
+
+		// Sesión 1 elige paciente primero: se guarda sola (RECEPTION_DESK D5) y gana.
+		g.PickExistingPatientInStep(s1, "11222333-9", "Camila Soto")
+		s1.Find(clsAsideSlotRow).WithText("Camila Soto").ExpectVisible()
+
+		// Sesión 2 intenta guardar la misma hora al elegir paciente: recibe el aviso y 09:00 ya no está libre.
 		g.PickExistingPatientInStep(s2, "11222333-9", "Camila Soto")
-
-		// Sesión 1 guarda primero y gana.
-		s1.Find(clsDeskPrimary).Click()
-		s1.ExpectPageText(textDeskSaved)
-
-		// Sesión 2 intenta guardar la misma hora: recibe el aviso y 09:00 ya no está libre.
-		s2.Find(clsDeskPrimary).Click()
 		s2.ExpectPageText(textTimeJustTaken)
 		PickCalendarDate(s2, dateStr)
 		s2.Find(clsAsideSlotFree).WithText("09:30").ExpectVisible()

@@ -2,6 +2,7 @@ package ui
 
 import (
 	. "webtyp.com/dom"
+	"webtyp.com/fmt"
 	"webtyp.com/view"
 )
 
@@ -20,10 +21,17 @@ type PatientStepSync interface {
 	Select(id string)
 }
 
-// PatientStepCreatable es una capacidad opcional de PatientStep: conecta el flujo de alta rápida
-// cuando el usuario busca un paciente inexistente y pulsa Enter o «+ Añadir».
+// PatientStepCreatable es una capacidad opcional de PatientStep: cuando se busca un paciente que no existe y se toca
+// «+ Añadir», el paso entrega su módulo y los campos ya escritos (el RUT) para abrir con OpenForm el formulario oficial
+// de alta (ARCHITECTURE D96). Este módulo no conoce esos campos.
 type PatientStepCreatable interface {
-	SetOnCreate(fn func(term string))
+	SetOnCreate(fn func(module string, start []fmt.KeyValue))
+}
+
+// PatientStepDetail es una capacidad opcional de PatientStep: entrega lo que va junto al nombre del paciente elegido
+// (su edad), que este módulo no conoce. El RUT y el teléfono no van en la cabecera: ya están en el comprobante.
+type PatientStepDetail interface {
+	Detail(id string, done func(detail string))
 }
 
 // PatientStepFocusable es una capacidad opcional de PatientStep: enfoca el buscador de pacientes
@@ -40,14 +48,19 @@ type PaymentStep interface {
 	Render(reservationID string, paid func(paymentID string)) *Element
 }
 
+// patientModule es el módulo dueño de los pacientes, el que OpenForm y OpenRecord abren cuando el paso no lo dice (Definition.Name de
+// client_directory; este módulo no lo importa).
+const patientModule = "client_directory"
+
 // Steps son las integraciones de otros módulos y capacidades de la estación que necesita la reserva de mesón.
 // Patient es obligatorio (o OpenForm); Payment, CashierEnabled, PrinterEnabled y EmailEnabled son opcionales.
 type Steps struct {
 	Patient        PatientStep
 	Payment        PaymentStep
-	OpenForm       func(module string, onSaved func(view.RecordResult), onCancel func()) Component
-	CashierEnabled bool // habilita el check «Caja» para notificar cobro sin papelito
-	PrinterEnabled bool // habilita el check «Imprimir» automático al guardar
-	EmailEnabled   bool // habilita el check «Correo» cuando el paciente tiene email
-	Use12HourClock bool // false = formato 24h (09:00, 15:00 — defecto); true = 12h (09:00 AM, 03:00 PM)
+	OpenForm       func(module string, start []fmt.KeyValue, onSaved func(view.RecordResult), onCancel func()) Component
+	OpenRecord     func(module, id string, onSaved func(view.RecordResult), onCancel func()) Component // «Editar» la ficha del paciente elegido (d.OpenRecord); nil = sin «Editar»
+	CashierEnabled bool                                                                                // habilita el check «Caja» para notificar cobro sin papelito
+	PrinterEnabled bool                                                                                // habilita el check «Imprimir» automático al guardar
+	EmailEnabled   bool                                                                                // habilita el check «Correo» cuando el paciente tiene email
+	Use12HourClock bool                                                                                // false = formato 24h (09:00, 15:00 — defecto); true = 12h (09:00 AM, 03:00 PM)
 }

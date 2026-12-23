@@ -3,7 +3,8 @@ package tests
 import (
 	"testing"
 
-	ab "github.com/veltylabs/appointment_booking"
+	ab "github.com/cerover/appointment_booking"
+	"webtyp.com/crud"
 	"webtyp.com/model"
 )
 
@@ -112,5 +113,40 @@ func TestTenantIsolation_OtherTenantRejected(t *testing.T) {
 	e.schedule(0)
 	if _, err := e.mod.GetReservation("other", "r1"); err == nil {
 		t.Fatal("a reservation was read through another tenant")
+	}
+}
+
+// D4: with only the professional, bookable_slot joins the slots of all their services without repeating a start, and
+// marks the booked hour as taken; with neither service nor professional the read is still rejected.
+func TestBookableSlot_StaffWithoutServiceJoinsAllServices(t *testing.T) {
+	e := newEnv(t)
+	e.schedule(0)
+	e.must(e.create(&ab.EmployeeServiceConfig{Id: "cfg2", StaffId: "s1", ServiceId: "v2", DurationMin: 60, IsActive: true}, &ab.EmployeeServiceConfig{}))
+	if _, err := e.book("r1", 540); err != nil {
+		t.Fatal(err)
+	}
+	var list ab.BookableSlotList
+	filter := &ab.BookableSlot{StaffId: "s1", From: int64(e.monday), To: int64(e.monday), IncludeTaken: true}
+	e.must(e.do(op("bookable_slot", model.Read), &crud.ReadArgs{Limit: crud.MaxPage, Filter: filter}, &list))
+	seen := map[int64]bool{}
+	taken := false
+	for _, s := range list {
+		if seen[int64(s.StartUtc)] {
+			t.Fatalf("start %d repeated", s.StartUtc)
+		}
+		seen[int64(s.StartUtc)] = true
+		if s.StartUtc == e.at(540) {
+			taken = s.Taken
+			if s.OfferId != "cfg1" {
+				t.Fatalf("taken slot offer = %q, want the reservation's cfg1", s.OfferId)
+			}
+		}
+	}
+	if len(list) != 16 || !taken {
+		t.Fatalf("slots = %d (taken 09:00 = %v), want 16 with 09:00 taken", len(list), taken)
+	}
+	err := e.do(op("bookable_slot", model.Read), &crud.ReadArgs{Filter: &ab.BookableSlot{From: int64(e.monday), To: int64(e.monday)}}, &ab.BookableSlotList{})
+	if err == nil {
+		t.Fatal("a read without service and professional was accepted")
 	}
 }

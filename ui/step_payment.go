@@ -8,7 +8,7 @@ import (
 
 	. "webtyp.com/dom"
 
-	ab "github.com/veltylabs/appointment_booking"
+	ab "github.com/cerover/appointment_booking"
 )
 
 // confirmAttempts es cuántas veces se relee la reserva después de un pago de

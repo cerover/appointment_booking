@@ -5,7 +5,7 @@ package stories
 import (
 	"time"
 
-	bookingui "github.com/veltylabs/appointment_booking/ui"
+	bookingui "github.com/cerover/appointment_booking/ui"
 	"webtyp.com/apptest"
 	"webtyp.com/lang"
 )

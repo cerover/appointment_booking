@@ -3,7 +3,7 @@ package tests
 import (
 	"testing"
 
-	ab "github.com/veltylabs/appointment_booking"
+	ab "github.com/cerover/appointment_booking"
 )
 
 func TestFSM(t *testing.T) {

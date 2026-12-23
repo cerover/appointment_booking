@@ -15,10 +15,10 @@ const (
 	OriginOnline  = "ONLINE"  // la crea el paciente y la confirma él mismo por su vía
 )
 const (
-	OnlineHoldSeconds    time.Unix = 900 // la hora online queda retenida 15 min
+	OnlineHoldSeconds    time.Unix = 900  // la hora online queda retenida 15 min
 	OnlineReceiptSeconds time.Unix = 3600 // el comprobante de la vuelta del pago se puede pedir durante 1 h desde la reserva
-	PaymentWindowSeconds time.Unix = 600 // mínimo de retención restante para empezar a pagar
-	MaxOnlineHolds                 = 2   // retenciones online activas por paciente
+	PaymentWindowSeconds time.Unix = 600  // mínimo de retención restante para empezar a pagar
+	MaxOnlineHolds                 = 2    // retenciones online activas por paciente
 )
 
 // Estados de una reserva online (OnlineReservation.Status).
@@ -93,9 +93,9 @@ var WorkCalendarBlockModel = model.Definition{
 		{Name: "id", Type: model.Text(), DB: &model.FieldDB{PK: true}, OmitEmpty: true},
 		{Name: "tenant_id", Type: model.Text(), NotNull: true, ServerOnly: true},
 		{Name: "staff_id", Type: model.Text(), NotNull: true},
-		{Name: "day_of_week", Type: model.Int(), OmitEmpty: true},     // 0..6, meaningful when specific_date == 0
+		{Name: "day_of_week", Type: model.Int(), OmitEmpty: true},        // 0..6, meaningful when specific_date == 0
 		{Name: "specific_date", Type: model.UnixTime(), OmitEmpty: true}, // 0 = weekly; else midnight UTC seconds
-		{Name: "start_min", Type: model.Int(), OmitEmpty: true},        // minutes from midnight
+		{Name: "start_min", Type: model.Int(), OmitEmpty: true},          // minutes from midnight
 		{Name: "end_min", Type: model.Int(), NotNull: true},
 		{Name: "is_active", Type: model.Bool(), OmitEmpty: true},
 	},
@@ -353,7 +353,7 @@ var BookableServiceModel = model.Definition{
 	},
 }
 
-// BookableSlotModel: las horas de un servicio (público); filtra por service_id, staff_id, from, to e include_taken.
+// BookableSlotModel: las horas de un servicio o de un profesional (público); filtra por service_id, staff_id, from, to e include_taken.
 var BookableSlotModel = model.Definition{
 	Name:  "bookable_slot",
 	Allow: model.Read,
@@ -479,8 +479,10 @@ var ReservationMoveProposalModel = model.Definition{
 	},
 }
 
-// ReservationMoveModel es la orden «pasar estas reservas a estas horas»: crearla crea las reservas nuevas
-// (con rescheduled_from_id) y marca las originales RESCHEDULED, todo en una transacción; si una falla, ninguna cambia.
+// ReservationMoveModel es la orden «pasar esta reserva a esta hora», una fila por reserva movida (una entidad con
+// tabla no lleva listas: ARCHITECTURE D95). Crearla crea la reserva nueva (new_id, con rescheduled_from_id) y marca la
+// original RESCHEDULED. Varias se envían en una sola llamada y crud las crea en una transacción: si una no cabe,
+// ninguna cambia. La fila queda como registro de quién movió qué y cuándo.
 var ReservationMoveModel = model.Definition{
 	Name:  "reservation_move",
 	Allow: model.Create | model.Read,
@@ -488,9 +490,10 @@ var ReservationMoveModel = model.Definition{
 	Fields: model.Fields{
 		{Name: "id", Type: model.Text(), DB: &model.FieldDB{PK: true}, OmitEmpty: true},
 		{Name: "tenant_id", Type: model.Text(), NotNull: true, ServerOnly: true},
-		{Name: "items", Type: model.StructSlice(&ReservationMoveItemModel), NotNull: true},
-		{Name: "target_staff_id", Type: model.Text(), OmitEmpty: true}, // el profesional al que pasan; vacío = el mismo de cada reserva
-		{Name: "moved", Type: model.Int(), OmitEmpty: true, ServerOnly: true},
+		{Name: "reservation_id", Type: model.Text(), NotNull: true},    // la reserva que se mueve
+		{Name: "new_id", Type: model.Text(), NotNull: true},            // el id de la reserva nueva, lo pone quien mueve
+		{Name: "new_time", Type: model.UnixTime(), NotNull: true},      // su hora nueva
+		{Name: "target_staff_id", Type: model.Text(), OmitEmpty: true}, // el profesional al que pasa; vacío = el mismo
 		{Name: "actor_id", Type: model.Text(), OmitEmpty: true, ServerOnly: true},
 		{Name: "created_at", Type: model.NanoTime(), OmitEmpty: true, ServerOnly: true},
 	},

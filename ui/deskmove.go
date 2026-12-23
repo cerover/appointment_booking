@@ -1,7 +1,7 @@
 package ui
 
 import (
-	ab "github.com/veltylabs/appointment_booking"
+	ab "github.com/cerover/appointment_booking"
 	"webtyp.com/components/calendarslider"
 	"webtyp.com/components/crudfooter"
 	"webtyp.com/components/listselect"
@@ -10,6 +10,7 @@ import (
 	. "webtyp.com/dom"
 	"webtyp.com/fmt"
 	. "webtyp.com/html"
+	"webtyp.com/icons/calendar"
 	"webtyp.com/icons/circleinfo"
 	"webtyp.com/input"
 	"webtyp.com/lang"
@@ -38,6 +39,10 @@ const (
 	textMoveConfirm   lang.Text = "Confirm the new days and times"
 	textMovePickTime  lang.Text = "Pick another time"
 	textMoveDone      lang.Text = "Reservations moved"
+	textMoveOne       lang.Text = "Change day or time…"
+	textMovedOne      lang.Text = "Reservation moved"
+	textMoveTaken     lang.Text = "The reservation was not changed: that time was taken in the meantime"
+	textMoveFailed    lang.Text = "The reservation could not be changed"
 	textCancelEnter   lang.Text = "Select reservations to cancel"
 	textCancelMarked  lang.Text = "Cancel the marked reservations"
 	textCancelDone    lang.Text = "Reservations cancelled"
@@ -70,6 +75,8 @@ type deskMove struct {
 	day       string   // día de destino
 	items     []ab.ReservationMoveItem
 	editing   string                     // reserva cuya hora se está eligiendo de nuevo
+	slots     []ab.BookableSlot          // horas libres del día de destino para la reserva cuya hora se elige (su servicio y profesional)
+	single    bool                       // «Cambiar día u hora…» de una sola reserva: no se marcan otras y elegir hora mueve al instante
 	openID    *SignalString              // id de la reserva abierta
 	prevStaff string                     // el profesional de la propuesta vigente, para volver si el servidor rechaza el nuevo
 	staff     string                     // profesional destino ("" = cada reserva sigue con el suyo)
@@ -78,6 +85,7 @@ type deskMove struct {
 	hint      lang.Text                  // qué hacer ahora; lo dice la (i) del contador
 	hintTip   *SignalString              // la misma frase, para pasar el cursor
 	header    *SignalBool                // el contador «k / N» se ve al elegir, no al revisar la propuesta
+	footerOn  *SignalBool                // el pie se ve solo si hay algo que confirmar (borrador, selección o propuesta); lo demás se hace desde el ⋮ de cada fila
 
 	// Señales del pie (crudfooter): el modo y lo que cada botón necesita saber.
 	kind                                                                      *SignalString
@@ -89,6 +97,7 @@ func (v *DeskView) initMove() {
 	m := &v.move
 	m.hintTip = NewString("")
 	m.picking = NewBool(false)
+	m.footerOn = NewBool(false)
 	m.picker = &selectsearch.SelectSearch{
 		Placeholder: textSameStaff,
 		Clearable:   true,
@@ -107,6 +116,7 @@ func (v *DeskView) initMove() {
 	m.hasChecked, m.hasEdits, m.saveOn = NewBool(false), NewBool(false), NewBool(false)
 	m.tips = crudfooter.Tips{Toggle: NewString(""), Delete: NewString(""), Edit: NewString(""), Save: NewString("")}
 	m.openID = NewString("")
+	m.mode.Mark = calendar.Ref // la marca dice «pasar a otro día», no «editar»
 	m.mode.Selected = m.openID // «1 / N» cuando hay una reserva abierta fuera de los modos de selección
 	m.mode.Selectable = func(id string) bool {
 		r, ok := v.reservationOf(id)
@@ -121,17 +131,16 @@ func (v *DeskView) footer() *Element {
 	m := &v.move
 	f := &crudfooter.CrudFooter{
 		Host: NameDeskAside, NamePrefix: "desk-",
-		Mode: m.kind, Composing: m.composing, HasRows: m.hasRows, HasMultiRows: m.hasMulti,
+		Mode: m.kind,
 		HasChecked: m.hasChecked, HasEdits: m.hasEdits, SaveOn: m.saveOn, SaveOff: m.saveOff,
-		Active: m.open.Get, Loaded: func() string { return v.editingID },
+		Active: m.open.Get,
 		CanCreate: false, NoNew: true, CanDelete: true, CanBulkEdit: true,
-		Tips:         &m.tips,
-		SetMode:      v.setFooterMode,
-		Toggle:       v.clearSelection,
-		DeleteLoaded: v.cancelLoaded,
-		BulkDelete:   v.cancelMarked,
-		BulkEdit:     v.confirmMove,
-		Save:         v.save,
+		Tips:       &m.tips,
+		SetMode:    v.setFooterMode,
+		Toggle:     v.clearSelection,
+		BulkDelete: v.cancelMarked,
+		BulkEdit:   v.confirmMove,
+		Save:       v.save,
 	}
 	return f.Render()
 }
@@ -209,6 +218,7 @@ func (v *DeskView) syncFooter() {
 	m.saveOff.Set(needPatient)
 	m.openID.Set(v.editingID)
 	m.picking.Set(m.stage == moveReview)
+	m.footerOn.Set(m.composing.Get() || m.mode.On().Get() || m.stage != moveIdle || kind != crudfooter.ModeNormal)
 	m.header.Set(m.stage != moveReview) // el contador nunca desaparece: cuenta lo que la lista muestra
 
 	var hint lang.Text
@@ -307,11 +317,37 @@ func (v *DeskView) startMode(kind string, preselect []string) {
 	v.syncFooter()
 }
 
-// cancelLoaded: 🗑 sobre la reserva abierta. Pide confirmación como cualquier borrado: deja esa reserva marcada en el
-// modo de cancelar (rojo) y es el segundo toque el que la cancela.
-func (v *DeskView) cancelLoaded(id string) {
-	v.clearSelection()
-	v.startMode(crudfooter.ModeDelete, []string{id})
+// startMoveOne: «Cambiar día u hora…» del ⋮. El mismo traslado que el de varias, con esa reserva marcada y sola.
+func (v *DeskView) startMoveOne(id string) {
+	if v.reservationOpen() {
+		v.clearSelection()
+	}
+	v.move.single = true
+	v.startMode(crudfooter.ModeEdit, []string{id})
+	v.rebuildDayView() // las demás tarjetas pierden la casilla y se atenúan: solo se mueve esta
+	// Los filtros pasan a la especialidad, el servicio y el profesional de la reserva: el calendario muestra los días
+	// que ese profesional atiende y su ocupación, no todos los días abiertos.
+	if r, ok := v.reservationOf(id); ok {
+		v.specialty, v.serviceID, v.staffID = r.Specialty, r.ServiceId, r.StaffId
+		v.syncCooperativeFilters()
+		v.reloadAgenda()
+	}
+}
+
+// moveOneTo propone pasar la reserva que se está moviendo sola a la hora libre start del día que se ve en la lista:
+// la propuesta se revisa y el ✔ del pie la confirma, como al elegir otro día en el calendario (D11).
+func (v *DeskView) moveOneTo(start int64) {
+	ids := v.move.mode.CheckedIDs(v.markableIDs())
+	if len(ids) != 1 {
+		return
+	}
+	v.move.ids = ids
+	v.move.day, v.move.editing, v.move.stage = v.selectedDay, "", moveReview
+	v.move.items = []ab.ReservationMoveItem{{ReservationId: ids[0], NewTime: start}}
+	v.move.picker.SetOptions(v.staffChoices())
+	v.move.picker.Select(v.move.staff)
+	v.syncFooter()
+	v.rebuildReview()
 }
 
 // cancelMarked cancela las reservas marcadas: una sola llamada con el lote, el estado pasa a CANCELLED.
@@ -406,6 +442,7 @@ func (v *DeskView) staffOffers(staffId, serviceId string) bool {
 // endMove sale del traslado sin cambiar nada y vuelve a la lista normal del día.
 func (v *DeskView) endMove() {
 	v.move.stage, v.move.ids, v.move.items, v.move.editing, v.move.day, v.move.staff = moveIdle, nil, nil, "", "", ""
+	v.move.single, v.move.slots = false, nil
 	v.move.picker.Select("")
 	v.move.kind.Set(crudfooter.ModeNormal)
 	v.move.mode.SetDanger(false)
@@ -437,6 +474,9 @@ func (v *DeskView) proposeMoveTo(day string) {
 			return
 		}
 		v.move.day, v.move.items, v.move.editing, v.move.stage = day, list[0].Items, "", moveReview
+		if v.move.single { // una sola reserva: sus horas libres del día se ven de una vez, sin tocar la fila
+			v.editMoveTime(list[0].Items[0].ReservationId)
+		}
 		v.move.picker.SetOptions(v.staffChoices())
 		v.move.picker.Select(v.move.staff)
 		v.syncFooter()
@@ -497,27 +537,46 @@ func (v *DeskView) buildReviewRow(i int) *Element {
 			),
 			tags,
 		).
-		OnClick(func(Event) {
-			v.move.editing = it.ReservationId
-			v.rebuildReview()
-		})
+		OnClick(func(Event) { v.editMoveTime(it.ReservationId) })
 }
 
-// alternativeSlots son las horas libres del día de destino del profesional que se está viendo, menos las ya ofrecidas
-// a otra reserva del lote. Si no hay un profesional elegido no hay lista de horas y la fila no ofrece alternativas.
+// editMoveTime abre la elección de hora de la reserva id: pide las horas libres del día de destino con su servicio y
+// su profesional (o el profesional destino elegido), sin depender de los filtros de la agenda.
+func (v *DeskView) editMoveTime(id string) {
+	v.move.editing, v.move.slots = id, nil
+	v.rebuildReview()
+	r, ok := v.reservationOf(id)
+	from, to, err := v.zone.Day(v.move.day)
+	if !ok || err != nil {
+		return
+	}
+	staff := r.StaffId
+	if v.move.staff != "" {
+		staff = v.move.staff
+	}
+	filter := &ab.BookableSlot{ServiceId: r.ServiceId, StaffId: staff, From: int64(from), To: int64(to)}
+	list := ab.BookableSlotList{}
+	readFiltered(v.caller, &ab.BookableSlot{}, filter, &list, func(err error) {
+		if err != nil {
+			v.notifyErr(err)
+			return
+		}
+		if v.move.editing != id {
+			return // ya se eligió otra reserva
+		}
+		for _, it := range list {
+			v.move.slots = append(v.move.slots, *it)
+		}
+		v.rebuildReview()
+	})
+}
+
+// alternativeSlots son las horas libres del día de destino para la reserva que se está editando, menos las ya
+// ofrecidas a otra reserva del lote.
 func (v *DeskView) alternativeSlots() []*Element {
-	r, ok := v.reservationOf(v.move.editing)
-	offer, hasOffer := v.currentOffer()
-	if !ok || !hasOffer || r.StaffId != offer.StaffId {
-		return nil
-	}
-	dayFrom, dayTo, err := v.zone.Day(v.move.day)
-	if err != nil {
-		return nil
-	}
 	var rows []*Element
-	for _, sl := range v.slots {
-		if sl.Taken || sl.StartUtc < dayFrom || sl.StartUtc >= dayTo || v.offeredToOther(int64(sl.StartUtc)) {
+	for _, sl := range v.move.slots {
+		if sl.Taken || v.offeredToOther(int64(sl.StartUtc)) {
 			continue
 		}
 		slot := sl
@@ -551,28 +610,40 @@ func (v *DeskView) chooseMoveTime(start int64) {
 	v.rebuildReview()
 }
 
-// confirmMove envía la orden: el módulo crea las reservas nuevas y marca las originales en una sola transacción.
-// Las que no tienen hora propuesta no se envían y quedan como estaban.
+// confirmMove (✔ del pie) mueve las reservas con hora nueva y deja «DESHACER» unos segundos (undobar, D9): la orden
+// se envía cuando vence el plazo, una fila de reservation_move por reserva en una sola llamada, que crud crea en una
+// transacción (si una no cabe, ninguna cambia). Las que no tienen hora propuesta no se envían y quedan como estaban.
 func (v *DeskView) confirmMove() {
-	order := &ab.ReservationMove{Id: v.ids.NewID(), TargetStaffId: v.move.staff}
+	var order []model.Model
 	for _, it := range v.move.items {
 		if it.NewTime > 0 {
-			order.Items = append(order.Items, ab.ReservationMoveItem{ReservationId: it.ReservationId, NewId: v.ids.NewID(), NewTime: it.NewTime})
+			order = append(order, &ab.ReservationMove{Id: v.ids.NewID(), ReservationId: it.ReservationId, NewId: v.ids.NewID(), NewTime: time.Unix(it.NewTime), TargetStaffId: v.move.staff})
 		}
 	}
-	if len(order.Items) == 0 {
+	if len(order) == 0 {
 		return
 	}
+	said := textMoveDone
+	if len(order) == 1 {
+		said = textMovedOne
+	}
+	v.endMove()
+	v.undoBar.Queue(said, func() { v.sendMove(order) }, v.rebuildDayView)
+}
+
+// sendMove envía un traslado cuyo plazo de deshacer venció. Si falla, dice qué no se hizo, no el texto del servidor.
+func (v *DeskView) sendMove(order []model.Model) {
 	v.busy.Set(true)
-	createOne(v.caller, order, &ab.ReservationMove{}, func(err error) {
+	v.caller.Call(operation(order[0], model.Create), &crud.CreateArgs{Records: order}, &ab.ReservationMove{}, func(err error) {
 		v.busy.Set(false)
-		if err != nil {
-			v.notifyErr(err)
-			return
+		switch {
+		case err == nil:
+		case errMatches(err, ab.ErrSlotTaken):
+			v.notifyText(msgtype.Error, textMoveTaken)
+		default:
+			v.notifyText(msgtype.Error, textMoveFailed)
 		}
-		v.notifyText(msgtype.Success, textMoveDone)
-		v.endMove()
-		v.reloadAgenda()
+		v.reloadAgenda() // con el error, la lista vuelve a mostrar lo que el servidor tiene
 	})
 }
 

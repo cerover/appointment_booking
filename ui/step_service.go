@@ -8,7 +8,7 @@ import (
 	. "webtyp.com/dom"
 	. "webtyp.com/html"
 
-	ab "github.com/veltylabs/appointment_booking"
+	ab "github.com/cerover/appointment_booking"
 )
 
 // stepServicePicker es el paso 1: chips de especialidades y la lista de sus

@@ -1,7 +1,7 @@
 package ui
 
 import (
-	ab "github.com/veltylabs/appointment_booking"
+	ab "github.com/cerover/appointment_booking"
 	"webtyp.com/form"
 	"webtyp.com/lang"
 	"webtyp.com/model"
@@ -79,7 +79,7 @@ func (s *stepPatientForm) Render() *Element {
 			box.Child(
 				Div().Set(clsFlowActions.AsAttr()).Child(
 					actionButton("+ Nuevo cliente", nil, func() {
-						comp := s.f.steps.OpenForm("client_directory", func(res view.RecordResult) {
+						comp := s.f.steps.OpenForm(patientModule, nil, func(res view.RecordResult) {
 							s.choose(res.ID, res.Label)
 						}, func() {
 							formHost.Text("")
@@ -94,7 +94,7 @@ func (s *stepPatientForm) Render() *Element {
 		}
 		return box
 	}
-	return stepBox().Child(s.f.steps.OpenForm("client_directory", func(res view.RecordResult) {
+	return stepBox().Child(s.f.steps.OpenForm(patientModule, nil, func(res view.RecordResult) {
 		s.choose(res.ID, res.Label)
 	}, nil))
 }

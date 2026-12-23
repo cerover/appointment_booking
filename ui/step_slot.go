@@ -10,7 +10,7 @@ import (
 	. "webtyp.com/dom"
 	. "webtyp.com/html"
 
-	ab "github.com/veltylabs/appointment_booking"
+	ab "github.com/cerover/appointment_booking"
 )
 
 // stepSlotPicker es el paso 3 (diagrama §4): calendario con la ocupación de

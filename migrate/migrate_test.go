@@ -5,8 +5,8 @@ import (
 
 	"webtyp.com/ddl"
 
-	appointmentbooking "github.com/veltylabs/appointment_booking"
-	"github.com/veltylabs/appointment_booking/migrate"
+	appointmentbooking "github.com/cerover/appointment_booking"
+	"github.com/cerover/appointment_booking/migrate"
 )
 
 // Migrate crea todas las tablas del módulo, en el orden en que unas dependen de otras (una que falte aparece

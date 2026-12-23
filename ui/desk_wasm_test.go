@@ -6,7 +6,7 @@ import (
 	"testing"
 	"webtyp.com/js"
 
-	ab "github.com/veltylabs/appointment_booking"
+	ab "github.com/cerover/appointment_booking"
 	"webtyp.com/document"
 	"webtyp.com/dom"
 	h "webtyp.com/html"

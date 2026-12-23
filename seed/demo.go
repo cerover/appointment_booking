@@ -16,9 +16,9 @@ import (
 	"webtyp.com/unixid"
 	"webtyp.com/view"
 
-	ab "github.com/veltylabs/appointment_booking"
-	"github.com/veltylabs/appointment_booking/migrate"
-	"github.com/veltylabs/appointment_booking/ui"
+	ab "github.com/cerover/appointment_booking"
+	"github.com/cerover/appointment_booking/migrate"
+	"github.com/cerover/appointment_booking/ui"
 )
 
 const demoTenantID = "demo"
@@ -131,10 +131,9 @@ func (fakePaymentGateway) StartOnlinePayment(tenantID, id, referenceModule, refe
 // demoPatientStep permite buscar y elegir cualquiera de los pacientes semilla por RUT o nombre en la demo,
 // simular búsqueda en servidor (OnSearch) y abrir el alta rápida al pulsar Enter sobre un nombre inexistente (OnCreate).
 type demoPatientStep struct {
-	dir         *fakePatientDirectory
-	picker      *selectsearch.SelectSearch
-	onCreate    func(term string)
-	pendingName string
+	dir      *fakePatientDirectory
+	picker   *selectsearch.SelectSearch
+	onCreate func(module string, start []fmt.KeyValue)
 }
 
 func (s *demoPatientStep) options() []selectsearch.SsOption {
@@ -152,7 +151,7 @@ func (s *demoPatientStep) options() []selectsearch.SsOption {
 	return out
 }
 
-func (s *demoPatientStep) SetOnCreate(fn func(term string)) {
+func (s *demoPatientStep) SetOnCreate(fn func(module string, start []fmt.KeyValue)) {
 	s.onCreate = fn
 }
 
@@ -174,9 +173,8 @@ func (s *demoPatientStep) Render(choose func(id, name string)) *Element {
 			return hits
 		},
 		OnCreate: func(term string) {
-			s.pendingName = fmt.Convert(term).TrimSpace().String()
-			if s.onCreate != nil {
-				s.onCreate(s.pendingName)
+			if s.onCreate != nil { // el directorio de mentira del demo hace de client_directory: entrega el nombre escrito
+				s.onCreate("demo_patients", []fmt.KeyValue{{Key: "name", Value: fmt.Convert(term).TrimSpace().String()}})
 			}
 		},
 		OnSelect: func(id, _ string) {
@@ -219,16 +217,16 @@ type demoNewPatientForm struct {
 	Element
 	dir      *fakePatientDirectory
 	step     *demoPatientStep
+	name     string // lo que se buscó, ya escrito en «Nombre»
 	onSaved  func(view.RecordResult)
 	onCancel func()
 }
 
 func (f *demoNewPatientForm) Render() *Element {
-	nameSig := NewString(f.step.pendingName)
+	nameSig := NewString(f.name)
 	docSig := NewString("")
 	phoneSig := NewString("")
 	emailSig := NewString("")
-	f.step.pendingName = ""
 
 	return Div().Set(ui.NameDeskView.Class(ui.PartDeskBody).AsAttr()).Child(
 		H2().Text("Nuevo paciente"),
@@ -311,8 +309,8 @@ func Demo() (view.Demo, error) {
 		Timezone:        "America/Santiago",
 		DocumentEngines: []document.Engine{printhtml.NewEngine()},
 		Cases:           []view.DemoCase{{ActingAs: "demo-user-ana"}},
-		Modules:    []crud.Module{mod},
-		Migrations: []ddl.Step{{Name: ab.Definition.Name, Run: migrate.Migrate}},
+		Modules:         []crud.Module{mod},
+		Migrations:      []ddl.Step{{Name: ab.Definition.Name, Run: migrate.Migrate}},
 		Screens: func(d view.BrowserDeps) []view.Screen {
 			if d.Documents == nil {
 				d.Documents = document.NewCatalog(document.Letterhead{}, printhtml.NewEngine())
@@ -321,8 +319,14 @@ func Demo() (view.Demo, error) {
 			return ui.Screens(d, ui.Steps{
 				Patient: patStep,
 				Payment: demoPaymentStep{},
-				OpenForm: func(_ string, onSaved func(view.RecordResult), onCancel func()) Component {
-					return &demoNewPatientForm{dir: patients, step: patStep, onSaved: onSaved, onCancel: onCancel}
+				OpenForm: func(_ string, start []fmt.KeyValue, onSaved func(view.RecordResult), onCancel func()) Component {
+					name := ""
+					for _, kv := range start {
+						if kv.Key == "name" {
+							name = kv.Value
+						}
+					}
+					return &demoNewPatientForm{dir: patients, step: patStep, name: name, onSaved: onSaved, onCancel: onCancel}
 				},
 				CashierEnabled: true,
 				PrinterEnabled: true,

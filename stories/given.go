@@ -5,16 +5,15 @@
 package stories
 
 import (
-	"strconv"
-
-	appointmentbooking "github.com/veltylabs/appointment_booking"
-	bookingui "github.com/veltylabs/appointment_booking/ui"
+	appointmentbooking "github.com/cerover/appointment_booking"
+	bookingui "github.com/cerover/appointment_booking/ui"
 	"webtyp.com/apptest"
-	"webtyp.com/components/calendarslider"
-	"webtyp.com/components/chipgrid"
-	"webtyp.com/components/selectsearch"
-	"webtyp.com/components/targetlist"
-	"webtyp.com/components/weekgrid"
+	"webtyp.com/components/drive/calendarslider"
+	"webtyp.com/components/drive/rowmenu"
+	"webtyp.com/components/drive/selectsearch"
+	"webtyp.com/components/drive/targetlist"
+	"webtyp.com/components/drive/weekgrid"
+	"webtyp.com/components/undobar"
 	"webtyp.com/lang"
 	"webtyp.com/widget"
 )
@@ -22,13 +21,7 @@ import (
 const crudToggle = "cv-crudtoggle"
 
 var (
-	clsChip          = chipgrid.NameChipGrid.Class(chipgrid.PartChip)
-	clsDay           = calendarslider.NameCalendarSlider.Class(calendarslider.PartDay)
-	clsDayButton     = calendarslider.NameCalendarSlider.Class(calendarslider.PartDayButton)
-	clsWeekCanvas    = weekgrid.ClsCanvas
-	clsWeekBand      = weekgrid.ClsBand
 	clsFlowAction    = bookingui.NameBookingFlow.Class(bookingui.PartFlowAction)
-	clsTargetRow     = targetlist.NameTargetList.Class(targetlist.PartRow)
 	clsDeskHistLink  = bookingui.NameDeskView.Class(bookingui.PartDeskHistLink)
 	clsAsideSpecChip = bookingui.NameDeskAside.Class(bookingui.PartAsideSpecChip)
 	clsAsideSlotFree = bookingui.NameDeskAside.Class(bookingui.PartAsideSlotFree)
@@ -36,8 +29,6 @@ var (
 	clsAsideHistRow  = bookingui.NameDeskAside.Class(bookingui.PartAsideHistRow)
 	clsDeskPrimary   = bookingui.NameDeskView.Class(bookingui.PartDeskPrimary)
 	clsDeskViewer    = bookingui.NameDeskView.Class(bookingui.PartDeskViewer)
-	clsSelectHeader  = selectsearch.ClsSsHeader
-	clsSelectOption  = selectsearch.ClsSsOption
 
 	textContinue       = lang.Translate("Continue").String()
 	textConfirmBooking = lang.Translate("Confirm booking").String()
@@ -46,6 +37,8 @@ var (
 	textTimeJustTaken  = lang.Translate("That time was just taken").String()
 	textDeskSaved      = lang.Translate("Reservation saved").String()
 	textDeskHistory    = lang.Translate("History").String()
+	textAddNote        = lang.Translate("Add a note").String()
+	textEditNote       = lang.Translate("Edit note").String()
 )
 
 // Given es lo que las historias de appointment_booking necesitan de otros dominios, armado por la app.
@@ -82,22 +75,18 @@ func EnableServiceForStaff(admin *apptest.Session, service, durationMin string) 
 	admin.Check(appointmentbooking.EmployeeServiceConfig_.IsActive)
 	admin.FillField(appointmentbooking.EmployeeServiceConfig_.DurationMin, durationMin)
 	admin.ChooseOptionWithText(appointmentbooking.EmployeeServiceConfig_.ServiceId, service)
-	admin.Find(clsTargetRow).ExpectAtLeast(1)
+	targetlist.Drive(admin).ExpectRows(1)
 	admin.FindButton(crudToggle).Click()
 }
 
 // EnableStaffDay activa el día de la semana (0 = domingo, 1 = lunes … 6 = sábado) en el patrón semanal del profesional
-// recién creado (índice 1 en «Horario» de Personal) arrastrando una franja en la grilla semanal (weekgrid).
+// recién creado (índice 1 en «Horario» de Personal) dibujando una franja que cubre casi todo el día.
 func EnableStaffDay(admin *apptest.Session, weekday int) {
 	admin.OpenScreen(bookingui.ScheduleID)
 	admin.ChooseOption("schedule-staff", 1)
-	idx := (weekday + 6) % 7 // WeekOrder empieza en lunes (1 -> 0, ..., 0 -> 6)
-	colX := (float64(idx) + 0.5) / 7.0
-	admin.Find(clsWeekCanvas).DragThrough(
-		apptest.Point{X: colX, Y: 0.10},
-		apptest.Point{X: colX, Y: 0.90},
-	)
-	admin.Find(clsWeekBand).WithAttr("data-day", strconv.Itoa(weekday)).ExpectVisible()
+	week := weekgrid.Drive(admin)
+	week.Draw(weekday, 0.10, 0.90)
+	week.ExpectBand(weekday)
 }
 
 // OpenBookingToSlots abre el panel único de recepción («Reserva de hora») y filtra por especialidad, servicio y profesional.
@@ -114,26 +103,23 @@ func PickSpecialtyOnDesk(ses *apptest.Session, text string) {
 	ses.Find(clsAsideSpecChip).WithText(text).Click()
 }
 
-// PickServiceOnDesk elige el servicio text en el selector del panel de recepción.
-// El selector de servicio es el segundo (el del profesional va primero) y puede estar ya abierto: elegir un área lo abre solo.
+// PickServiceOnDesk elige el servicio text en el selector de servicios del panel de recepción.
 func PickServiceOnDesk(ses *apptest.Session, text string) {
-	if ses.Find(clsSelectOption).WithText(text).Count() == 0 {
-		ses.Find(clsSelectHeader).Nth(1).Click()
-	}
-	ses.Find(clsSelectOption).WithText(text).Click()
+	selectsearch.Drive(ses, bookingui.TextAllServices).Choose(text)
 }
 
 // ExpectServiceOnDesk elige el servicio name en recepción y comprueba que el selector de servicio muestra cada texto.
 func ExpectServiceOnDesk(ses *apptest.Session, name string, texts ...string) {
-	PickServiceOnDesk(ses, name)
+	services := selectsearch.Drive(ses, bookingui.TextAllServices)
+	services.Choose(name)
 	for _, t := range texts {
-		ses.Find(clsSelectHeader).Nth(1).WithText(t).ExpectVisible()
+		services.ExpectChosen(t)
 	}
 }
 
 // PickCalendarDate elige el día dateYYYYMMDD en el calendario de la agenda derecha.
 func PickCalendarDate(ses *apptest.Session, dateYYYYMMDD string) {
-	ses.Find(clsDay).WithAttr("data-date", dateYYYYMMDD).Child(clsDayButton).Click()
+	calendarslider.Drive(ses).Pick(dateYYYYMMDD)
 }
 
 // ExpectSlotVisible comprueba que la hora hourHHMM aparece como hora libre elegible en la agenda derecha.
@@ -143,7 +129,7 @@ func ExpectSlotVisible(ses *apptest.Session, hourHHMM string) {
 
 // ExpectNoDayButton comprueba que el día dateYYYYMMDD no tiene botón seleccionable en el calendario (p. ej. feriado).
 func ExpectNoDayButton(ses *apptest.Session, dateYYYYMMDD string) {
-	ses.Find(clsDay).WithAttr("data-date", dateYYYYMMDD).Child(clsDayButton).ExpectGone()
+	calendarslider.Drive(ses).ExpectNotPickable(dateYYYYMMDD)
 }
 
 // BookSlot reserva una hora en el panel único de recepción para un paciente ya existente y deja recepción sin paciente, lista para el siguiente.
@@ -152,10 +138,35 @@ func BookSlot(ses *apptest.Session, specialty, service, professional, dateYYYYMM
 	PickCalendarDate(ses, dateYYYYMMDD)
 	ses.Find(clsAsideSlotFree).WithText(hourHHMM).Click()
 	pickPatient(ses, patientRut, patientName)
-	if confirm {
-		ses.Find(bookingui.NameDeskView.Class(bookingui.PartDeskChip)).WithText(lang.Translate("Confirmed at desk").String()).Click()
+	Reservation(ses, patientName).ExpectVisible()
+	if confirm { // nace «Pendiente»: la condición se cambia solo desde el ⋮ de su fila (RECEPTION_DESK D5)
+		rowmenu.Drive(Reservation(ses, patientName)).Choose(textConfirmed)
+		ses.Find(undobar.NameUndoBar.Root()).ExpectVisible()
+		ses.Find(undobar.NameUndoBar.Root()).ExpectGone() // el cambio se guarda al vencer el plazo de «Deshacer» (6 s)
 	}
-	ses.Find(clsDeskPrimary).Click()
-	ses.ExpectPageText(textDeskSaved)
 	ses.Find(bookingui.NameDeskView.Class(bookingui.PartDeskPatientChip)).Click()
+}
+
+// Reservation es la fila de la reserva del paciente patient en la agenda del día.
+func Reservation(ses *apptest.Session, patient string) *apptest.Element {
+	return ses.Find(clsAsideSlotRow).WithText(patient)
+}
+
+// AddNote deja la primera observación note en la reserva del paciente patient desde su ⋮.
+func AddNote(ses *apptest.Session, patient, note string) {
+	noteFromMenu(ses, patient, textAddNote, note)
+}
+
+// WriteNote edita la observación note en la reserva del paciente patient desde su ⋮, solo con el teclado: el campo
+// tiene que abrirse con el cursor dentro, y Enter la guarda.
+func WriteNote(ses *apptest.Session, patient, note string) {
+	noteFromMenu(ses, patient, textEditNote, note)
+}
+
+func noteFromMenu(ses *apptest.Session, patient, action, note string) {
+	rowmenu.Drive(Reservation(ses, patient)).Choose(action)
+	ses.FindField("slot-note").ExpectVisible()
+	ses.FillField("slot-note", note)
+	ses.Keyboard().Press("Enter")
+	Reservation(ses, note).ExpectVisible()
 }

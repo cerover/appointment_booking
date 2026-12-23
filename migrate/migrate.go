@@ -5,7 +5,7 @@ import (
 	"webtyp.com/fmt"
 	"webtyp.com/model"
 
-	appointmentbooking "github.com/veltylabs/appointment_booking"
+	appointmentbooking "github.com/cerover/appointment_booking"
 )
 
 // errNoCompiler es un dato y no texto a traducir: por eso es variable (langc traduce las constantes de fmt.Err).

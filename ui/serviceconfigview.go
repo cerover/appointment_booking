@@ -13,7 +13,7 @@ import (
 	. "webtyp.com/dom"
 	. "webtyp.com/html"
 
-	ab "github.com/veltylabs/appointment_booking"
+	ab "github.com/cerover/appointment_booking"
 )
 
 // NameServiceConfigView es la identidad de widget de esta pestaña.

@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	ab "github.com/veltylabs/appointment_booking"
-	"github.com/veltylabs/appointment_booking/ui"
-	"github.com/veltylabs/appointment_booking/ui/buildassets"
+	ab "github.com/cerover/appointment_booking"
+	"github.com/cerover/appointment_booking/ui"
+	"github.com/cerover/appointment_booking/ui/buildassets"
 	"webtyp.com/crud"
 	"webtyp.com/document"
 	"webtyp.com/model"

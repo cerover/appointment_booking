@@ -73,12 +73,35 @@ Los horarios libres se derivan en tiempo de consulta de la intersección de:
 
 Prioridad de excepciones: `HOLIDAY` > `SPECIAL_HOURS` > `BLOCKED`.
 
+`bookable_slot` responde las horas de un servicio (de un profesional o de todos los que lo ofrecen) o, sin servicio y con
+profesional, las de **todos** sus servicios unidas sin repetir un inicio; sin servicio ni profesional se rechaza
+(`ErrMissingArgs` en `service_id`). Con `include_taken` y un profesional fijo agrega una vez sus horas reservadas; sin
+servicio, cada una lleva la oferta de su reserva.
+
+En el panel de recepción el calendario marca la ocupación en cuanto hay profesional, con o sin servicio (sin servicio la
+lista del día muestra sus reservas pero no horas libres: reservar pide servicio). Los feriados del establecimiento
+(`closure_option`, desde hoy hasta `calendarMonths`) se leen una vez al abrir la pantalla y se pintan en rojo con el
+título «Feriado».
+
 ## 5b. Panel de recepción: el servicio elegido
 
 En el panel de recepción (`ui/deskview.go`) el servicio se elige en un selector cuyas opciones se cortan a 30 caracteres
 (`selectsearch`). Por eso, apenas se elige, el servicio aparece **entero** en una línea propia bajo los selectores:
 `nombre · duración · precio` (`offerLine`, parte `service-line` del aside). Las historias lo comprueban con
 `stories.ExpectServiceOnDesk` (H-CATALOG-01).
+
+## 5c. Panel de recepción: acciones sobre una reserva
+
+Cada reserva del día es una tarjeta de alto fijo: la hora sola a la izquierda, centrada; a su lado tres líneas (nombre / servicio · profesional / icono `icons/note` y la observación, o solo el icono); el ⋮ a la derecha, centrado; la condición y las etiquetas (online, pagada, sobrecupo) flotan en el borde inferior derecho, como el RUT en Pacientes, sin tapar texto. El texto largo se corta con «…» y el RUT no se muestra (está en el comprobante y la cabecera del paciente). Un clic en cualquier parte de la tarjeta, menos el ⋮, abre la reserva. Todo lo que se hace sobre una reserva existente ocurre en su fila:
+
+- **⋮** (`rowmenu`): la condición (solo los estados a los que la máquina de estados deja pasar), «Agregar/Editar observación» (abre el campo en la tercera línea, con el cursor), «Seleccionar varias…» y «Eliminar» (solo si el estado se puede anular).
+- **Cambiar día u hora…** (⋮, solo reservas vivas: pendiente, confirmada, en conflicto): entra al mismo traslado que «varias» con esa reserva sola, resaltada en ámbar; las demás tarjetas pierden la casilla y quedan al 42 % (`widget.Receded`). Los filtros pasan a la especialidad, el servicio y el profesional de la reserva, así el calendario muestra solo los días que ese profesional atiende y su ocupación, y una hora libre del día que se ve es destino directo. Tocar un día del calendario propone la hora y lista las horas libres de ese día con el servicio y el profesional de la reserva (o el elegido en «Mismo profesional»); tocar una hora (también una hora libre del día que se ve) solo la propone: la fila dice «10:30 → 11:00» bajo «Pasar al mié 23…» y el ✔ del pie confirma, igual que con varias. Al confirmar queda 6 s «DESHACER» (`undobar`) y después se envía una fila `reservation_move` por reserva (reserva, id nuevo, hora nueva, profesional) en una sola llamada: `crud` las crea en una transacción, si una no cabe ninguna cambia. Un fallo dice qué no se hizo («No se pudo cambiar la reserva»; «… esa hora se ocupó mientras tanto»), no el texto del servidor. La casilla marcada del modo lleva el calendario (`listselect.Mode.Mark`), no el lápiz.
+- **Cambiar la condición o eliminar** se ve al instante y se envía al servidor a los 6 s (la barra `components/undobar` del framework); «Deshacer» descarta el cambio pendiente porque la máquina de estados no devuelve una reserva anulada o atendida a su estado anterior. Un segundo cambio antes del plazo guarda el primero. Una reserva anulada sin observación no se dibuja; con observación queda atenuada como «Anulada». En la base nunca se borra.
+- **Observación**: solo desde el ⋮ la tercera línea se vuelve un campo, que se guarda al salir de él o con Enter; `Reservation.Update` acepta `Notes` además de `Status`, nada más.
+- **Modo «varias»**: la casilla toma el lugar del ⋮ (`listselect` `ApplyRowInFlow`); se marca una por una o con el «todas» de la cabecera, y la acción en lote (eliminar, cambiar de día) es la del pie, que solo se ve cuando hay algo que confirmar (reserva nueva, propuesta de cambio de día).
+- La columna izquierda nunca muestra observación ni condición: una reserva nueva nace «Pendiente» y sin observación, y ambas se cambian desde el ⋮ de su fila, igual que en una existente.
+- Paciente elegido: la cabecera muestra solo nombre y edad (la da el paso de pacientes, `PatientStepDetail`) con «Editar» y «×» a la derecha, y al pie, en su propia fila para que su panel use el ancho de la tarjeta, «Historial (N)»; el RUT y el teléfono no se repiten porque están en el comprobante, debajo. «Editar» abre en la columna izquierda la ficha oficial del paciente por `d.OpenRecord(module, id, onSaved, onCancel)`: cada campo se guarda al escribirlo y «Listo» vuelve al comprobante con el nombre y la edad al día.
+- Paciente nuevo: «+ Agregar» del buscador (o «Paciente nuevo» sin buscador) abre en la columna izquierda el formulario oficial de alta del módulo de pacientes por `d.OpenForm(module, start, onSaved, onCancel)`, con el RUT escrito; «Cancelar» vuelve al comprobante y «Listo» elige al paciente creado. La demo, sin módulo de pacientes real, usa un formulario de reemplazo en `seed/demo.go`.
 
 ## 6. Documentos Relacionados
 

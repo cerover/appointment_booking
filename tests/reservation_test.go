@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	ab "github.com/veltylabs/appointment_booking"
+	ab "github.com/cerover/appointment_booking"
 	"webtyp.com/crud"
 	"webtyp.com/model"
 	"webtyp.com/router"
@@ -87,6 +87,34 @@ func TestReservation_StatusTransitions(t *testing.T) {
 	}
 	if got := e.reservation("r1").Status; got != ab.StatusConfirmed {
 		t.Fatalf("status = %s, want CONFIRMED", got)
+	}
+}
+
+// La observación interna se edita sola, sin tocar el estado, y no abre la puerta a cambiar otros campos.
+func TestReservation_NoteEditedAlone(t *testing.T) {
+	e := newEnv(t)
+	e.schedule(0)
+	if _, err := e.book("r1", 540); err != nil {
+		t.Fatal(err)
+	}
+	update := func(fields []string, rec *ab.Reservation) error {
+		return e.do(op("reservation", model.Update), &crud.UpdateArgs{IDs: []string{"r1"}, Fields: fields, Record: rec}, nil)
+	}
+	if err := update([]string{ab.Reservation_.Notes}, &ab.Reservation{Id: "r1", Notes: "llega con acompañante"}); err != nil {
+		t.Fatalf("note alone: %v", err)
+	}
+	got := e.reservation("r1")
+	if got.Notes != "llega con acompañante" || got.Status != ab.StatusPending {
+		t.Fatalf("after the note: notes=%q status=%s, want the note and PENDING untouched", got.Notes, got.Status)
+	}
+	if err := update([]string{ab.Reservation_.Status, ab.Reservation_.Notes}, &ab.Reservation{Id: "r1", Status: ab.StatusConfirmed, Notes: "confirmada por teléfono"}); err != nil {
+		t.Fatalf("status and note together: %v", err)
+	}
+	if got := e.reservation("r1"); got.Status != ab.StatusConfirmed || got.Notes != "confirmada por teléfono" {
+		t.Fatalf("after both: %+v", got)
+	}
+	if err := update([]string{ab.Reservation_.Overbooked}, &ab.Reservation{Id: "r1", Overbooked: true}); err == nil {
+		t.Fatal("a field other than status and note was accepted")
 	}
 }
 

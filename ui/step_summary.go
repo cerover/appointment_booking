@@ -9,7 +9,7 @@ import (
 	. "webtyp.com/dom"
 	. "webtyp.com/html"
 
-	ab "github.com/veltylabs/appointment_booking"
+	ab "github.com/cerover/appointment_booking"
 )
 
 // stepSummaryCard es el paso 5, "revise sus respuestas": todo lo elegido

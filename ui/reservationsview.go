@@ -1,7 +1,7 @@
 package ui
 
 import (
-	ab "github.com/veltylabs/appointment_booking"
+	ab "github.com/cerover/appointment_booking"
 	"webtyp.com/crud"
 	. "webtyp.com/dom"
 	"webtyp.com/events"
@@ -60,6 +60,8 @@ const (
 	textResStatusNoShow    lang.Text = "No show"
 	textResStatusCompleted lang.Text = "Completed"
 	textResStatusConflict  lang.Text = "Conflict"
+	textResStatusMoved     lang.Text = "Moved"   // la original de una reserva cambiada de día u hora; la nueva sigue en su hora
+	textResStatusExpired   lang.Text = "Expired" // reserva en línea no pagada a tiempo
 )
 
 // ReservationsView es la pantalla «Reservas» de recepción: lista las reservas del día elegido y permite
@@ -211,21 +213,4 @@ func (v *ReservationsView) changeStatus(id, nextStatus string) {
 		})
 }
 
-func reservationStatusLabel(status string) string {
-	switch status {
-	case ab.StatusPending:
-		return lang.Translate(textResStatusPending).String()
-	case ab.StatusConfirmed:
-		return lang.Translate(textResStatusConfirmed).String()
-	case ab.StatusCancelled:
-		return lang.Translate(textResStatusCancelled).String()
-	case ab.StatusNoShow:
-		return lang.Translate(textResStatusNoShow).String()
-	case ab.StatusCompleted:
-		return lang.Translate(textResStatusCompleted).String()
-	case ab.StatusConflicted:
-		return lang.Translate(textResStatusConflict).String()
-	default:
-		return status
-	}
-}
+func reservationStatusLabel(status string) string { return lang.Translate(statusText(status)).String() }

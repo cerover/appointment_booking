@@ -1,7 +1,7 @@
 package ui
 
 import (
-	ab "github.com/veltylabs/appointment_booking"
+	ab "github.com/cerover/appointment_booking"
 	"webtyp.com/crud"
 	"webtyp.com/document"
 	"webtyp.com/events"
@@ -34,6 +34,9 @@ const (
 func Screens(d view.BrowserDeps, steps Steps) []view.Screen {
 	if steps.OpenForm == nil && d.OpenForm != nil {
 		steps.OpenForm = d.OpenForm
+	}
+	if steps.OpenRecord == nil && d.OpenRecord != nil {
+		steps.OpenRecord = d.OpenRecord
 	}
 	if steps.Patient == nil && steps.OpenForm == nil {
 		panic("appointment_booking/ui: Screens: Steps.Patient or view.BrowserDeps.OpenForm is required")

@@ -10,7 +10,8 @@ import (
 
 // DeskHistoryAndCooperativeFilters: cubre las decisiones D1–D10 del panel único de recepción (v3):
 // filtros cooperativos (Especialidad, Servicio, Profesional), observación interna fuera del comprobante,
-// pestaña «Historial del paciente» conectada a los filtros y atajo «Reservar de nuevo →».
+// pestaña «Historial del paciente» conectada a los filtros y atajo «Reservar de nuevo →». Y la observación editada desde
+// el ⋮ de la fila: el cursor entra solo al campo, sin mover el mouse (ROW_ACTIONS D6).
 var DeskHistoryAndCooperativeFilters = apptest.Story[Given]{
 	ID:   "H-BOOKING-04",
 	Says: "Recepción filtra en el panel único, escribe nota interna (fuera del comprobante) y vuelve a reservar desde el historial del paciente",
@@ -33,10 +34,8 @@ var DeskHistoryAndCooperativeFilters = apptest.Story[Given]{
 		PickCalendarDate(admin, dateStr)
 		admin.Find(clsAsideSlotFree).WithText("09:00").Click()
 		g.PickExistingPatientInStep(admin, "11222333-9", "Camila Soto")
-		admin.FillField("desk-internal-note", "Nota interna secreta de recepción")
 		admin.Find(clsDeskViewer).ExpectVisible()
-		admin.Find(clsDeskPrimary).Click()
-		admin.ExpectPageText(textDeskSaved)
+		AddNote(admin, "Camila Soto", "Nota interna secreta de recepción") // solo desde el ⋮ de la fila (RECEPTION_DESK D5)
 
 		// 2. Limpiar filtros → abrir el historial del paciente (enlace que abre el diálogo) → ver la reserva recién creada (D2, D7).
 		admin.Find(clsDeskHistLink).WithText(textDeskHistory).Click()
@@ -46,5 +45,9 @@ var DeskHistoryAndCooperativeFilters = apptest.Story[Given]{
 		admin.Find(clsAsideHistRow).WithText("Consulta médica").Click()
 		PickCalendarDate(admin, dateStr)
 		admin.Find(clsAsideSlotFree).WithText("09:30").ExpectVisible()
+
+		// 4. «Editar observación» desde el ⋮ de la fila: el campo se abre con el cursor dentro (sin tocarlo con el mouse),
+		// Enter guarda y la fila muestra el texto nuevo (ROW_ACTIONS D6).
+		WriteNote(admin, "Camila Soto", "Llega 10 minutos tarde")
 	},
 }

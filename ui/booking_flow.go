@@ -12,7 +12,7 @@ import (
 	. "webtyp.com/dom"
 	. "webtyp.com/html"
 
-	ab "github.com/veltylabs/appointment_booking"
+	ab "github.com/cerover/appointment_booking"
 )
 
 // NameBookingFlow es la identidad de widget de la reserva en 6 pasos (mesón y
