@@ -3,7 +3,7 @@ module github.com/cerover/appointment_booking
 go 1.27.4
 
 require (
-	webtyp.com/components v0.9.0
+	webtyp.com/components v0.9.1
 	webtyp.com/crud v0.1.0
 	webtyp.com/crypto v0.0.34
 	webtyp.com/css v0.4.52

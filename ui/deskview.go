@@ -248,6 +248,7 @@ type DeskView struct {
 	openFormSlot *SignalNodes
 	specChips    *SignalNodes
 	calSlot      *SignalNodes
+	calendar     *calendarslider.CalendarSlider // uno solo: guarda el mes y el día que recepción está mirando
 	slotsList    *SignalNodes
 	histBar      *SignalNodes
 	histList     *SignalNodes
@@ -1056,24 +1057,27 @@ func (v *DeskView) reloadDayReservations() {
 	})
 }
 
+// rebuildCalendar vuelve a dibujar el calendario con la ocupación occ, en el mismo mes y con el mismo día marcado: llegan
+// horas nuevas mientras se usa (al elegir profesional, al reservar otra persona).
 func (v *DeskView) rebuildCalendar(occ []calendarslider.OccupationDay) {
-	cal := calendarslider.New(v.zone, calendarslider.Options{
-		NumMonths:  calendarMonths,
-		Holidays:   v.holidays,
-		Occupation: occ,
-		AlwaysOpen: true,
-		OnSelect: func(day string) {
-			if v.move.kind.Get() == crudfooter.ModeEdit { // elegir el día de destino del traslado, no ver otro día
-				v.proposeMoveTo(day)
-				return
-			}
-			v.selectedDay = day
-			v.reloadDayReservations()
-			v.rebuildDayView()
-		},
-	})
-	cal.Init(nil)
-	v.calSlot.Set([]*Element{cal.Render()})
+	if v.calendar == nil {
+		v.calendar = calendarslider.New(v.zone, calendarslider.Options{
+			NumMonths:  calendarMonths,
+			AlwaysOpen: true,
+			OnSelect: func(day string) {
+				if v.move.kind.Get() == crudfooter.ModeEdit { // elegir el día de destino del traslado, no ver otro día
+					v.proposeMoveTo(day)
+					return
+				}
+				v.selectedDay = day
+				v.reloadDayReservations()
+				v.rebuildDayView()
+			},
+		})
+	}
+	v.calendar.Holidays, v.calendar.Occupation = v.holidays, occ
+	v.calendar.Init(nil) // pone al día «hoy»: la pantalla puede quedar abierta de un día para otro
+	v.calSlot.Set([]*Element{v.calendar.Render()})
 }
 
 func (v *DeskView) dayOccupation() []calendarslider.OccupationDay {

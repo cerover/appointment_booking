@@ -7,6 +7,7 @@ import (
 	"webtyp.com/js"
 
 	ab "github.com/cerover/appointment_booking"
+	"webtyp.com/components/calendarslider"
 	"webtyp.com/document"
 	"webtyp.com/dom"
 	h "webtyp.com/html"
@@ -142,5 +143,48 @@ func TestDeskView_SaveSlotTakenShowsTranslatedWarning(t *testing.T) {
 	want := lang.Translate(textTimeJustTaken).String()
 	if notif.kind != msgtype.Warning || notif.msg != want {
 		t.Fatalf("notify = (%v, %q), want (%v, %q)", notif.kind, notif.msg, msgtype.Warning, want)
+	}
+}
+
+// El calendario se vuelve a dibujar cada vez que llegan horas (al elegir profesional, al reservar otra persona): debe
+// seguir en el mes que recepción está mirando, no volver al mes de hoy.
+func TestDeskView_CalendarStaysOnTheMonthWhenHoursArrive(t *testing.T) {
+	doc := js.Global().Get("document")
+	root := doc.Call("createElement", "div")
+	root.Set("id", "desk-month-root")
+	doc.Get("body").Call("appendChild", root)
+	t.Cleanup(func() { root.Set("innerHTML", "") })
+
+	cat := document.NewCatalog(document.Letterhead{}, fakeVoucherEngine{})
+	zone, err := time.LoadZone("UTC")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dv := NewDeskView(fakeSlotTakenCaller{}, zone, &fakeIDGen{}, Steps{Patient: &fakePatientStep{}}, nil, cat.Require(document.PrintOnly, document.Roll80mm))
+	aside := &DeskAside{desk: dv}
+	dv.Render()
+	if err := dom.Render("desk-month-root", aside.Render()); err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+
+	shownMonth := func() string {
+		card := root.Call("querySelector", "."+string(calendarslider.NameCalendarSlider.Class(calendarslider.PartMonth))+"[data-current='true']")
+		if card.IsNull() {
+			return ""
+		}
+		return card.Call("getAttribute", "data-month").String()
+	}
+	first := shownMonth()
+	root.Call("querySelector", "."+string(calendarslider.NameCalendarSlider.Class(calendarslider.PartMonth))+"[data-current='true'] ."+
+		string(calendarslider.NameCalendarSlider.Class(calendarslider.PartNext))).Call("click")
+	next := shownMonth()
+	if next == "" || next == first {
+		t.Fatalf("la flecha › no cambió de mes: antes %q, después %q", first, next)
+	}
+
+	dv.reloadAgenda()
+
+	if got := shownMonth(); got != next {
+		t.Errorf("al llegar horas nuevas el calendario muestra %q, se estaba mirando %q", got, next)
 	}
 }

@@ -63,3 +63,4 @@ funciones internas. El doble de la cola de llamadas externas es [queue_double_te
 | [TestDayIndex_SameDateAsTheZoneAcrossDaylightChange](../ui/dayindex_wasm_test.go) | El índice de días da la misma fecha que la zona horaria para cada instante de 4 meses, incluido el cambio de hora. |
 | [TestReservation_CreateHonorsDeskStatus](../tests/reservation_test.go) | recepción puede crear la reserva ya confirmada (`CONFIRMED`), rechaza transiciones inválidas desde `PENDING` y la reserva en línea siempre entra `PENDING`. |
 | [TestOnlineBookingTemplate_DrawsBookingLinkWhenConfigured](../tests/section_template_test.go) | OnlineBookingTemplate dibuja el enlace público de reservas y el texto Markdown en el sitio público cuando hay dirección configurada. |
+| [TestDeskView_CalendarStaysOnTheMonthWhenHoursArrive](../ui/desk_wasm_test.go) | Al llegar horas nuevas, el calendario de recepción sigue en el mes que se estaba mirando y no vuelve al de hoy. |

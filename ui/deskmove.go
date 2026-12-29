@@ -448,6 +448,9 @@ func (v *DeskView) endMove() {
 	v.move.mode.SetDanger(false)
 	v.move.mode.SetOn(false)
 	v.rebuildCalendar(v.dayOccupation())
+	if v.calendar.Selected.Get() != "" {
+		v.calendar.Selected.Set(v.selectedDay) // la marca vuelve del día de destino al día que muestra la lista
+	}
 	v.rebuildDayView()
 }
 
