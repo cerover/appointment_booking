@@ -47,7 +47,7 @@ require (
 	webtyp.com/context v0.0.25 // indirect
 	webtyp.com/country v0.0.10 // indirect
 	webtyp.com/definitioncheck v0.0.22 // indirect
-	webtyp.com/erd v0.0.100 // indirect
+	webtyp.com/erd v0.0.101 // indirect
 	webtyp.com/escape v0.1.2 // indirect
 	webtyp.com/fetch v0.1.36 // indirect
 	webtyp.com/filepath v0.1.3 // indirect
