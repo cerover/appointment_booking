@@ -115,10 +115,11 @@ type Module struct {
 	serviceOptions ServiceOptionReader
 	patients       PatientDirectory
 	pub            events.Publisher
-	hours          OpeningHours
-	payments       PaymentGateway
-	zone           time.Zone
-	tenantID       string
+	hours            OpeningHours
+	payments         PaymentGateway
+	zone             time.Zone
+	tenantID         string
+	publicBookingURL string
 
 	watchMu  sync.Mutex
 	watchers []func(staffID string) // WatchStaffAgenda
@@ -137,6 +138,9 @@ type Deps struct {
 	Subscriber events.Subscriber
 	Zone       time.Zone // obligatoria
 	TenantID   string    // requerido: el módulo atiende a un solo tenant
+	// PublicBookingURL es la dirección pública de reservas del CMS (p. ej. "https://reservas.clinica.cl/reservar"),
+	// usada por SectionTemplates() para ofrecer la plantilla «Reserva en línea» en el sitio público (D9).
+	PublicBookingURL string
 }
 
 func depErr(name string) error {
@@ -173,10 +177,11 @@ func New(db *orm.DB, deps Deps) (*Module, error) {
 		serviceOptions: svcOpts,
 		patients:       deps.Patients,
 		pub:            deps.Publisher,
-		hours:          deps.Hours,
-		payments:       deps.Payments,
-		zone:           deps.Zone,
-		tenantID:       deps.TenantID,
+		hours:            deps.Hours,
+		payments:         deps.Payments,
+		zone:             deps.Zone,
+		tenantID:         deps.TenantID,
+		publicBookingURL: deps.PublicBookingURL,
 	}
 	if deps.Subscriber != nil {
 		m.listenAgenda(deps.Subscriber)

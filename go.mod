@@ -3,8 +3,8 @@ module github.com/cerover/appointment_booking
 go 1.27.4
 
 require (
-	webtyp.com/components v0.8.111
-	webtyp.com/crud v0.0.65
+	webtyp.com/components v0.9.0
+	webtyp.com/crud v0.1.0
 	webtyp.com/crypto v0.0.34
 	webtyp.com/css v0.4.52
 	webtyp.com/dbsync v0.3.135
@@ -14,22 +14,24 @@ require (
 	webtyp.com/events v0.1.24
 	webtyp.com/fmt v1.0.6
 	webtyp.com/form v0.4.107
-	webtyp.com/html v0.0.42
+	webtyp.com/html v0.0.43
 	webtyp.com/icons v0.0.68
 	webtyp.com/input v0.2.24
 	webtyp.com/js v0.1.15
 	webtyp.com/lang v0.1.30
-	webtyp.com/layout v0.3.215
-	webtyp.com/model v0.2.39
+	webtyp.com/layout v0.4.0
+	webtyp.com/markdowntext v0.1.0
+	webtyp.com/model v0.3.0
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/orm v0.12.87
 	webtyp.com/printhtml v0.0.9
+	webtyp.com/publicsite v0.1.0
 	webtyp.com/router v0.5.31
 	webtyp.com/storage v0.2.17
 	webtyp.com/svg v0.3.56
 	webtyp.com/time v0.6.10
 	webtyp.com/unixid v0.3.9
-	webtyp.com/view v0.6.145
+	webtyp.com/view v0.7.0
 	webtyp.com/widget v0.6.61
 	webtyp.com/widgetstyle v0.0.17
 )
@@ -61,6 +63,7 @@ require (
 	webtyp.com/outbox v0.1.87 // indirect
 	webtyp.com/preferences v0.0.44 // indirect
 	webtyp.com/print v0.0.7 // indirect
+	webtyp.com/pwa v0.3.0 // indirect
 	webtyp.com/rpc v0.2.73 // indirect
 	webtyp.com/securityevent v0.0.15 // indirect
 )

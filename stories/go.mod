@@ -5,9 +5,9 @@ go 1.27.4
 replace github.com/cerover/appointment_booking => ..
 
 require (
-	github.com/cerover/appointment_booking v0.3.146
+	github.com/cerover/appointment_booking v0.4.0
 	webtyp.com/apptest v0.0.27
-	webtyp.com/components v0.8.111
+	webtyp.com/components v0.9.0
 	webtyp.com/components/drive v0.8.109
 	webtyp.com/lang v0.1.30
 	webtyp.com/widget v0.6.61
@@ -32,7 +32,7 @@ require (
 	webtyp.com/color v0.1.26 // indirect
 	webtyp.com/context v0.0.25 // indirect
 	webtyp.com/country v0.0.10 // indirect
-	webtyp.com/crud v0.0.65 // indirect
+	webtyp.com/crud v0.1.0 // indirect
 	webtyp.com/crypto v0.0.34 // indirect
 	webtyp.com/css v0.4.52 // indirect
 	webtyp.com/dbsync v0.3.135 // indirect
@@ -56,7 +56,7 @@ require (
 	webtyp.com/form v0.4.107 // indirect
 	webtyp.com/gamepad v0.0.6 // indirect
 	webtyp.com/goesm v0.1.4 // indirect
-	webtyp.com/html v0.0.42 // indirect
+	webtyp.com/html v0.0.43 // indirect
 	webtyp.com/icons v0.0.68 // indirect
 	webtyp.com/idempotency v0.1.48 // indirect
 	webtyp.com/image v0.1.40 // indirect
@@ -65,11 +65,12 @@ require (
 	webtyp.com/json v0.5.40 // indirect
 	webtyp.com/jsvalue v0.1.29 // indirect
 	webtyp.com/keyring v0.2.15 // indirect
-	webtyp.com/layout v0.3.215 // indirect
+	webtyp.com/layout v0.4.0 // indirect
+	webtyp.com/markdowntext v0.1.0 // indirect
 	webtyp.com/mcp v0.3.59 // indirect
 	webtyp.com/media v0.0.62 // indirect
 	webtyp.com/minify/v2 v2.25.1 // indirect
-	webtyp.com/model v0.2.39 // indirect
+	webtyp.com/model v0.3.0 // indirect
 	webtyp.com/modfind v0.0.12 // indirect
 	webtyp.com/msgtype v0.1.2 // indirect
 	webtyp.com/orm v0.12.87 // indirect
@@ -77,7 +78,8 @@ require (
 	webtyp.com/postgres v0.4.61 // indirect
 	webtyp.com/preferences v0.0.44 // indirect
 	webtyp.com/print v0.0.7 // indirect
-	webtyp.com/pwa v0.2.72 // indirect
+	webtyp.com/publicsite v0.1.0 // indirect
+	webtyp.com/pwa v0.3.0 // indirect
 	webtyp.com/router v0.5.31 // indirect
 	webtyp.com/rpc v0.2.73 // indirect
 	webtyp.com/screenshot v0.0.2 // indirect
@@ -88,5 +90,5 @@ require (
 	webtyp.com/time v0.6.10 // indirect
 	webtyp.com/tinygo v1.0.2 // indirect
 	webtyp.com/unixid v0.3.9 // indirect
-	webtyp.com/view v0.6.145 // indirect
+	webtyp.com/view v0.7.0 // indirect
 )
