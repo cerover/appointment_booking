@@ -5,7 +5,7 @@ go 1.27.4
 replace github.com/cerover/appointment_booking => ..
 
 require (
-	github.com/cerover/appointment_booking v0.5.1
+	github.com/cerover/appointment_booking v0.6.0
 	webtyp.com/apptest v0.0.44
 	webtyp.com/components v0.9.5
 	webtyp.com/components/drive v0.9.5
@@ -73,7 +73,7 @@ require (
 	webtyp.com/model v0.3.1 // indirect
 	webtyp.com/modfind v0.0.12 // indirect
 	webtyp.com/msgtype v0.1.2 // indirect
-	webtyp.com/orm v0.12.88 // indirect
+	webtyp.com/orm v0.13.0 // indirect
 	webtyp.com/outbox v0.1.87 // indirect
 	webtyp.com/postgres v0.4.63 // indirect
 	webtyp.com/preferences v0.0.45 // indirect
@@ -86,7 +86,7 @@ require (
 	webtyp.com/screenshot v0.0.2 // indirect
 	webtyp.com/securityevent v0.0.16 // indirect
 	webtyp.com/sitec v0.2.171 // indirect
-	webtyp.com/storage v0.2.18 // indirect
+	webtyp.com/storage v0.3.0 // indirect
 	webtyp.com/svg v0.3.56 // indirect
 	webtyp.com/time v0.7.0 // indirect
 	webtyp.com/tinygo v1.0.2 // indirect

@@ -23,12 +23,12 @@ require (
 	webtyp.com/markdowntext v0.1.0
 	webtyp.com/model v0.3.1
 	webtyp.com/msgtype v0.1.2
-	webtyp.com/orm v0.12.88
+	webtyp.com/orm v0.13.0
 	webtyp.com/printhtml v0.0.9
 	webtyp.com/publicsite v0.1.2
 	webtyp.com/router v0.5.32
 	webtyp.com/schedule v0.0.5
-	webtyp.com/storage v0.2.18
+	webtyp.com/storage v0.3.0
 	webtyp.com/svg v0.3.56
 	webtyp.com/time v0.7.0
 	webtyp.com/unixid v0.3.9

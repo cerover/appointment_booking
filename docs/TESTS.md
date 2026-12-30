@@ -57,6 +57,10 @@ funciones internas. El doble de la cola de llamadas externas es [queue_double_te
 | [TestErrorStrings](../tests/errors_test.go) | Los textos de error no cambian sin aviso |
 | [TestSlotsAcrossDST](../tests/timezone_test.go) | Las horas se mantienen a través del cambio de horario de verano |
 | [TestNightBookingInItsDay](../tests/timezone_test.go) | Una reserva de noche cae en su día local |
+| [TestStatistics_CancelledIsNotScheduledAndNoShowIsMissed](../tests/statistics_test.go) | En los informes una cita anulada no cuenta y una inasistencia cuenta como hora perdida, por año y por especialidad |
+| [TestStatistics_ServicesAndHoursCountOnlyWhatWasAttended](../tests/statistics_test.go) | Los servicios pedidos y las horas de cada profesional salen solo de lo atendido |
+| [TestStatistics_ReturningIsWhoWasAttendedBeforeThePeriod](../tests/statistics_test.go) | «Vuelve» es quien ya se había atendido antes del período; la edad es la del final del período |
+| [TestStatistics_DailySettlement](../tests/statistics_test.go) | La hoja del día trae solo lo atendido, por hora y profesional, y no se lee desde otra organización |
 | [TestSeed_LoadPopulatesServicesAndReservations](../tests/seed_test.go) | La semilla crea servicios y reservas |
 | [TestDemo_EveryCaseOpens](../tests/demo_test.go) | Cada caso de la demo (`seed.Demo`) abre en el navegador y muestra sus pantallas |
 | [TestMigrate_CreatesEveryTableInOrder](../migrate/migrate_test.go) | Las nueve tablas, en orden de dependencia |
