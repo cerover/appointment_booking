@@ -11,9 +11,12 @@ import (
 // errNoCompiler es un dato y no texto a traducir: por eso es variable (langc traduce las constantes de fmt.Err).
 var errNoCompiler = "appointment_booking/migrate: the connection does not compile SQL (ddl.Compiler); pass one"
 
+// joinOldStatuses convierte las reservas guardadas con los estados anteriores.
+var joinOldStatuses = "UPDATE reservation SET status = '" + appointmentbooking.StatusBooked + "' WHERE status IN ('PENDING', 'CONFIRMED')"
+
 // Migrate reconcilia el esquema de base de datos que posee appointment_booking:
 // EmployeeServiceConfig, WorkCalendarConfig, WorkCalendarBlock,
-// WorkCalendarException, Reservation y las cuatro tablas de órdenes (sobrecupo, reserva online,
+// WorkCalendarException, Reservation y su historia de estados, las respuestas del paciente y las cuatro tablas de órdenes (sobrecupo, reserva online,
 // vencimiento y recálculo de conflictos).
 //
 // Se ejecuta deliberadamente como un paso de despliegue (deploy-time) y NO es
@@ -44,11 +47,18 @@ func Migrate(conn ddl.Execer, ddlCompiler ddl.Compiler) error {
 		&appointmentbooking.WorkCalendarBlock{},
 		&appointmentbooking.WorkCalendarException{},
 		&appointmentbooking.Reservation{},
+		&appointmentbooking.ReservationChange{},
+		&appointmentbooking.PatientReply{},
 		&appointmentbooking.ReservationOverbooking{},
 		&appointmentbooking.ReservationMove{},
 		&appointmentbooking.OnlineReservation{},
 		&appointmentbooking.ReservationExpiry{},
 		&appointmentbooking.ConflictRecompute{},
 	}
-	return d.Sync(tables...)
+	if err := d.Sync(tables...); err != nil {
+		return err
+	}
+	// Los estados «pendiente» y «confirmada» pasaron a ser uno solo, BOOKED. Repetirlo no cambia nada.
+	_, err := conn.Exec(joinOldStatuses)
+	return err
 }

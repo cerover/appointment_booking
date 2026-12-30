@@ -13,19 +13,19 @@ func TestFSM(t *testing.T) {
 		event    string
 		expected string
 	}{
-		{ab.StatusPending, ab.EventConfirm, ab.StatusConfirmed},
-		{ab.StatusPending, ab.EventCancel, ab.StatusCancelled},
-		{ab.StatusPending, ab.EventExpire, ab.StatusExpired},
-		{ab.StatusPending, ab.EventReschedule, ab.StatusRescheduled},
-
-		{ab.StatusConfirmed, ab.EventCancel, ab.StatusCancelled},
-		{ab.StatusConfirmed, ab.EventComplete, ab.StatusCompleted},
-		{ab.StatusConfirmed, ab.EventNoShow, ab.StatusNoShow},
-		{ab.StatusConfirmed, ab.EventReschedule, ab.StatusRescheduled},
-
-		// CONFLICTED se entra desde PENDING o CONFIRMED y no es terminal.
-		{ab.StatusPending, ab.EventConflict, ab.StatusConflicted},
-		{ab.StatusConfirmed, ab.EventConflict, ab.StatusConflicted},
+		{ab.StatusBooked, ab.EventArrive, ab.StatusWaiting},
+		{ab.StatusBooked, ab.EventStart, ab.StatusInCare}, // el doctor atiende aunque falte «Llegó»
+		{ab.StatusBooked, ab.EventCancel, ab.StatusCancelled},
+		{ab.StatusBooked, ab.EventNoShow, ab.StatusNoShow},
+		{ab.StatusBooked, ab.EventExpire, ab.StatusExpired},
+		{ab.StatusBooked, ab.EventReschedule, ab.StatusRescheduled},
+		{ab.StatusBooked, ab.EventConflict, ab.StatusConflicted},
+		{ab.StatusWaiting, ab.EventStart, ab.StatusInCare},
+		{ab.StatusWaiting, ab.EventCancel, ab.StatusCancelled},
+		{ab.StatusInCare, ab.EventComplete, ab.StatusCompleted},
+		{ab.StatusNoShow, ab.EventArrive, ab.StatusWaiting}, // recepción corrige
+		{ab.StatusNoShow, ab.EventStart, ab.StatusInCare},
+		{ab.StatusConflicted, ab.EventCancel, ab.StatusCancelled},
 	}
 
 	for _, tc := range validTests {
@@ -45,10 +45,10 @@ func TestFSM(t *testing.T) {
 		current string
 		event   string
 	}{
-		{ab.StatusPending, ab.EventComplete},
-		{ab.StatusPending, ab.EventNoShow},
-		{ab.StatusConfirmed, ab.EventConfirm},
-		{ab.StatusConfirmed, ab.EventExpire},
+		{ab.StatusWaiting, ab.EventNoShow},
+		{ab.StatusWaiting, ab.EventArrive},
+		{ab.StatusInCare, ab.EventCancel},
+		{ab.StatusConflicted, ab.EventArrive},
 	}
 
 	for _, tc := range invalidTests {
@@ -64,7 +64,6 @@ func TestFSM(t *testing.T) {
 	terminalStates := []string{
 		ab.StatusCancelled,
 		ab.StatusCompleted,
-		ab.StatusNoShow,
 		ab.StatusExpired,
 		ab.StatusRescheduled,
 	}
@@ -76,7 +75,7 @@ func TestFSM(t *testing.T) {
 			}
 
 			// Try to apply any event to a terminal state
-			_, err := ab.Transition(state, ab.EventConfirm)
+			_, err := ab.Transition(state, ab.EventArrive)
 			if err == nil || err.Error() != ab.ErrInvalidTransition.Error() {
 				t.Fatalf("expected ab.ErrInvalidTransition for terminal state %s, got %v", state, err)
 			}
@@ -85,8 +84,10 @@ func TestFSM(t *testing.T) {
 
 	// Non-terminal states
 	nonTerminalStates := []string{
-		ab.StatusPending,
-		ab.StatusConfirmed,
+		ab.StatusBooked,
+		ab.StatusWaiting,
+		ab.StatusInCare,
+		ab.StatusNoShow,
 		ab.StatusConflicted,
 	}
 
@@ -100,7 +101,7 @@ func TestFSM(t *testing.T) {
 
 	// Invalid state entirely
 	t.Run("invalid_state", func(t *testing.T) {
-		_, err := ab.Transition("UNKNOWN_STATE", ab.EventConfirm)
+		_, err := ab.Transition("UNKNOWN_STATE", ab.EventArrive)
 		if err == nil || err.Error() != ab.ErrInvalidTransition.Error() {
 			t.Fatalf("expected ab.ErrInvalidTransition for unknown state, got %v", err)
 		}

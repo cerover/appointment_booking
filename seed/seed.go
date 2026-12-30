@@ -150,6 +150,7 @@ func Load(m *ab.Module, tenantID string, up LoadOptions) (Data, error) {
 		res1, lastErr = m.CreateReservation(ab.CreateReservationCmd{
 			Id:                      DemoReservation1ID,
 			TenantId:                tenantID,
+			CreatorUserId:           "demo-user-ana",
 			ClientId:                patient1ID,
 			EmployeeServiceConfigId: data.ServiceConfigs[0].Id,
 			SlotTimeUtc:             slotStartUtc,
@@ -166,25 +167,27 @@ func Load(m *ab.Module, tenantID string, up LoadOptions) (Data, error) {
 	}
 	slotStartUtc2, _ := zone.At(targetDay, 570) // 09:30
 
-	// Primera reserva: confirmarla.
+	// Primera reserva: el paciente ya llegó y espera.
 	if err := m.ChangeReservationStatus(ab.ChangeStatusCmd{
 		TenantId: tenantID,
 		Id:       res1.Id,
-		Event:    ab.EventConfirm,
+		Event:    ab.EventArrive,
+		ActorId:  "demo-user-ana",
 		Revision: int(res1.Revision),
 	}); err != nil {
 		return data, err
 	}
-	res1Confirmed, err := m.GetReservation(tenantID, res1.Id)
+	res1Arrived, err := m.GetReservation(tenantID, res1.Id)
 	if err != nil {
 		return data, err
 	}
-	data.Reservations = append(data.Reservations, res1Confirmed)
+	data.Reservations = append(data.Reservations, res1Arrived)
 
-	// Segunda reserva (Online, confirmada)
+	// Segunda reserva (en línea, todavía sin llegar)
 	res2, err := m.CreateReservation(ab.CreateReservationCmd{
 		Id:                      DemoReservation2ID,
 		TenantId:                tenantID,
+		CreatorUserId:           "demo-user-ana",
 		ClientId:                patient2ID,
 		EmployeeServiceConfigId: data.ServiceConfigs[0].Id,
 		SlotTimeUtc:             slotStartUtc2,
@@ -194,19 +197,7 @@ func Load(m *ab.Module, tenantID string, up LoadOptions) (Data, error) {
 	if err != nil {
 		return data, err
 	}
-	if err := m.ChangeReservationStatus(ab.ChangeStatusCmd{
-		TenantId: tenantID,
-		Id:       res2.Id,
-		Event:    ab.EventConfirm,
-		Revision: int(res2.Revision),
-	}); err != nil {
-		return data, err
-	}
-	res2Confirmed, err := m.GetReservation(tenantID, res2.Id)
-	if err != nil {
-		return data, err
-	}
-	data.Reservations = append(data.Reservations, res2Confirmed)
+	data.Reservations = append(data.Reservations, res2)
 
 	// Visitas históricas pasadas para probar «Historial del paciente» y «Reservar de nuevo» (D2, D7).
 	past1 := nowSec - 14*time.Day

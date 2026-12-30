@@ -69,22 +69,22 @@ func TestCharge_PendingReservationIsPayable(t *testing.T) {
 	}
 }
 
-func TestConfirmPaidReservation_IsIdempotent(t *testing.T) {
+func TestMarkReservationPaid_IsIdempotent(t *testing.T) {
 	e := newEnv(t)
 	e.schedule(0)
 	if _, err := e.book("r1", 540); err != nil {
 		t.Fatal(err)
 	}
 	for i := 0; i < 2; i++ {
-		if err := e.mod.ConfirmPaidReservation("t1", "r1", "pay1"); err != nil {
+		if err := e.mod.MarkReservationPaid("t1", "r1", "pay1"); err != nil {
 			t.Fatalf("confirm #%d: %v", i+1, err)
 		}
 	}
 	got := e.reservation("r1")
-	if got.Status != ab.StatusConfirmed || got.PaymentId != "pay1" {
+	if got.Status != ab.StatusBooked || got.PaymentId != "pay1" {
 		t.Fatalf("reservation = %s payment %q", got.Status, got.PaymentId)
 	}
-	if err := e.mod.ConfirmPaidReservation("t1", "r1", "pay2"); model.KindOf(err) != model.ErrorInvalid {
+	if err := e.mod.MarkReservationPaid("t1", "r1", "pay2"); model.KindOf(err) != model.ErrorInvalid {
 		t.Fatalf("a second payment: %v, want ErrAlreadyPaid", err)
 	}
 }
@@ -102,9 +102,9 @@ func TestImportReservation_TwiceLeavesOneRow(t *testing.T) {
 	if n := len(e.reservations()); n != 1 {
 		t.Fatalf("rows = %d, want 1", n)
 	}
-	row.Status = ab.StatusPending
+	row.Status = ab.StatusInCare
 	if _, err := e.mod.ImportReservation(row); err == nil {
-		t.Fatal("an imported PENDING reservation was accepted")
+		t.Fatal("an imported IN_CARE reservation was accepted")
 	}
 }
 

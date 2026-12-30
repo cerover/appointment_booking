@@ -24,6 +24,9 @@ const (
 	ErrNoFreeSlot                model.Conflict = "no free time on that day"
 	ErrStaffLacksService         model.Conflict = "that professional does not offer the service of every marked reservation"
 	ErrMissingArgs               model.Invalid  = "missing args"
+	ErrUnknownContactChannel     model.Invalid  = "unknown contact channel"
+	ErrUnknownPatientReply       model.Invalid  = "unknown patient reply"
+	ErrReservationTakesNoReply   model.Invalid  = "that reservation no longer takes replies"
 	ErrInvalidBlock              model.Invalid  = "appointment_booking: start_min must be < end_min and both within 0..1439"
 	ErrBlocksOverlap             model.Invalid  = "appointment_booking: two blocks of the same day overlap"
 	ErrBlockOutsideBusinessHours model.Invalid  = "appointment_booking: block falls outside the establishment's opening hours"
@@ -31,7 +34,7 @@ const (
 	ErrNoServiceConfig           model.Invalid  = "appointment_booking: FormConfig.ServiceConfigId is required to book — the professional has no service configured"
 	ErrIncompleteSlot            model.Invalid  = "appointment_booking: a booking needs both a day and an hour"
 	ErrIdTaken                   model.Invalid  = "id already used"
-	ErrImportStatus              model.Invalid  = "an imported reservation must be confirmed, cancelled, completed or no-show"
+	ErrImportStatus              model.Invalid  = "an imported reservation must be booked, cancelled, completed or no-show"
 	ErrOverbookNotAllowed        model.Invalid  = "overbooking not allowed for this professional and day"
 	ErrSlotNotInSchedule         model.Invalid  = "appointment_booking: slot is not within professional's scheduled blocks"
 	ErrClientNotFound            model.NotFound = "unknown client"
@@ -43,13 +46,19 @@ const (
 const (
 	ExcHoliday      = "HOLIDAY"
 	ExcSpecialHours = "SPECIAL_HOURS"
-	ExcBlocked      = "BLOCKED"
+	ExcBlocked      = "BLOCKED" // el profesional no atiende esas horas: se maneja en «Horario»
+	// ExcBlockedByDesk es una hora que recepción se guardó por un motivo suyo (el «no dar» de siempre). No dice nada del
+	// horario del profesional: se ve, se bloquea y se libera en la pantalla de reservas.
+	ExcBlockedByDesk = "BLOCKED_BY_DESK"
 )
 
 // Eventos de dominio emitidos por este módulo.
 const (
 	EventReservationCreated     = "appointment.reservation.created"
-	EventReservationConfirmed   = "appointment.reservation.confirmed"
+	EventReservationPaid        = "appointment.reservation.paid"
+	EventReservationArrived     = "appointment.reservation.arrived"
+	EventReservationStarted     = "appointment.reservation.started"
+	EventReservationReleased    = "appointment.reservation.released" // se miró la ficha sin atender: volvió a su estado
 	EventReservationCancelled   = "appointment.reservation.cancelled"
 	EventReservationCompleted   = "appointment.reservation.completed"
 	EventReservationNoShow      = "appointment.reservation.no_show"
@@ -114,6 +123,7 @@ type Module struct {
 	catalog        CatalogReader
 	serviceOptions ServiceOptionReader
 	patients       PatientDirectory
+	users          UserStaff
 	pub            events.Publisher
 	hours            OpeningHours
 	payments         PaymentGateway
@@ -129,6 +139,7 @@ type Deps struct {
 	Staff     StaffReader
 	Catalog   CatalogReader
 	Patients  PatientDirectory
+	Users     UserStaff    // opcional: el nombre de quien hizo cada cambio; nil = sin nombre
 	Hours     OpeningHours // opcional: nil = time.Unlimited()
 	Payments  PaymentGateway
 	IDs       model.IDGenerator // requerido
@@ -176,6 +187,7 @@ func New(db *orm.DB, deps Deps) (*Module, error) {
 		catalog:        deps.Catalog,
 		serviceOptions: svcOpts,
 		patients:       deps.Patients,
+		users:          deps.Users,
 		pub:            deps.Publisher,
 		hours:            deps.Hours,
 		payments:         deps.Payments,

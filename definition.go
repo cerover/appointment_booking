@@ -32,9 +32,9 @@ var Definition = model.ModuleDefinition{
 	Name: "appointment_booking",
 	Entities: []model.Definition{
 		EmployeeServiceConfigModel, WorkCalendarConfigModel, WorkCalendarBlockModel, WorkCalendarExceptionModel,
-		ReservationModel, ReservationOverbookingModel, ReservationMoveModel, OnlineReservationModel, OnlineReceiptModel, ReservationExpiryModel, ConflictRecomputeModel,
+		ReservationModel, ReservationChangeModel, PatientReplyModel, ReservationOverbookingModel, ReservationMoveModel, OnlineReservationModel, OnlineReceiptModel, ReservationExpiryModel, ConflictRecomputeModel,
 		BookableServiceModel, BookableSlotModel, TimeSlotModel, DayLimitsModel, ConflictingReservationModel,
-		DeskReservationModel, PatientReservationModel, ReservationMoveProposalModel, StaffOptionModel, ServiceOptionModel, ClosureOptionModel,
+		DeskReservationModel, ReservationHistoryModel, PatientReservationModel, ReservationMoveProposalModel, StaffOptionModel, ServiceOptionModel, ClosureOptionModel,
 	},
 }
 
@@ -122,8 +122,7 @@ var WorkCalendarExceptionModel = model.Definition{
 // con ese nombre en producción.
 //
 // La persona que reserva envía el cliente, el servicio, la hora y las notas; todo lo demás lo pone
-// el servidor (ServerOnly): quién la creó, las instantáneas de precio y duración, el estado antes
-// de un conflicto y las marcas de auditoría. El estado solo cambia por la máquina de estados (Update).
+// el servidor (ServerOnly): quién la creó, las instantáneas de precio y duración, las marcas de auditoría. El estado solo cambia por la máquina de estados (Update).
 var ReservationModel = model.Definition{
 	Name:  "reservation",
 	Allow: model.Create | model.Read | model.Update,
@@ -142,16 +141,10 @@ var ReservationModel = model.Definition{
 		{Name: "reservation_time", Type: model.Int(), Item: model.ItemBadge},
 		// status: valores válidos = las constantes FSM exportadas de fsm.go — los
 		// literales viven SOLO en esas constantes (regla anti magic-string, ver service_catalog).
-		// En Create la regla lo fija (PENDING o CONFIRMED); en Update es el único campo que cambia.
+		// En Create la regla lo fija (BOOKED, o WAITING si el paciente ya está ahí); en Update es el único campo que cambia.
 		{Name: "status", Type: model.Text(), OmitEmpty: true},
 		{Name: "origin", Type: model.Text(), OmitEmpty: true},
 		{Name: "rescheduled_from_id", Type: model.Text(), OmitEmpty: true, DB: &model.FieldDB{RefColumn: "id"}},
-		// status_before_conflict: el estado anterior cuando Status == CONFLICTED —
-		// se escribe al entrar en conflicto y se limpia al salir. Sin él,
-		// "des-conflictear" tendría que adivinar entre PENDING y CONFIRMED, y
-		// adivinar convierte una reserva confirmada en pendiente a espaldas del
-		// paciente.
-		{Name: "status_before_conflict", Type: model.Text(), OmitEmpty: true, ServerOnly: true},
 		{Name: "payment_id", Type: model.Text(), OmitEmpty: true, ServerOnly: true},
 		{Name: "hold_until", Type: model.UnixTime(), OmitEmpty: true, ServerOnly: true},
 		{Name: "notes", Type: model.Text(), OmitEmpty: true},
@@ -159,6 +152,58 @@ var ReservationModel = model.Definition{
 		{Name: "updated_at", Type: model.NanoTime(), OmitEmpty: true, ServerOnly: true},
 		{Name: "updated_by", Type: model.Text(), OmitEmpty: true, ServerOnly: true},
 		{Name: "revision", Type: model.Int(), OmitEmpty: true},
+	},
+}
+
+// ReservationChangeModel es la historia de estados de una reserva (D7): una fila por cada cambio, escrita en la misma
+// transacción que el cambio. status es el estado en que quedó, by_user_id quién lo hizo (un usuario, ActorSystem o
+// ActorPayments; vacío si el paciente reservó en línea sin cuenta) y changed_at cuándo. Nunca se edita ni se borra:
+// corregir un estado agrega otra fila. Una reserva importada no trae historia.
+// reservation_id no es clave foránea: al crear, la regla anota antes de que crud inserte la reserva.
+var ReservationChangeModel = model.Definition{
+	Name:  "reservation_change",
+	Allow: model.Read,
+	Rules: model.Rules{Read: model.AddMyBusinessRule},
+	Fields: model.Fields{
+		{Name: "id", Type: model.Text(), DB: &model.FieldDB{PK: true}, OmitEmpty: true},
+		{Name: "tenant_id", Type: model.Text(), NotNull: true, ServerOnly: true},
+		{Name: "reservation_id", Type: model.Text(), NotNull: true},
+		{Name: "status", Type: model.Text(), NotNull: true},
+		{Name: "by_user_id", Type: model.Text(), OmitEmpty: true},
+		{Name: "changed_at", Type: model.NanoTime(), NotNull: true},
+	},
+}
+
+// Medios por los que se le pregunta a un paciente si viene (PatientReply.Channel).
+const (
+	ByPhone    = "PHONE"
+	ByWhatsApp = "WHATSAPP"
+	ByEmail    = "EMAIL"
+)
+
+// Lo que contestó (PatientReply.Reply). «No viene» anula la reserva y libera la hora (D3).
+const (
+	ReplyComing    = "COMING"
+	ReplyNoAnswer  = "NO_ANSWER"
+	ReplyNotComing = "NOT_COMING"
+)
+
+// PatientReplyModel es un intento de saber si el paciente viene (D2): una fila por llamada o mensaje, con quién y
+// cuándo. No cambia el estado de la reserva, salvo ReplyNotComing. El aviso automático escribirá estas mismas filas.
+//
+//	&PatientReply{ReservationId: id, Channel: ByPhone, Reply: ReplyComing}
+var PatientReplyModel = model.Definition{
+	Name:  "patient_reply",
+	Allow: model.Create | model.Read,
+	Rules: model.Rules{Create: model.AddMyBusinessRule, Read: model.AddMyBusinessRule},
+	Fields: model.Fields{
+		{Name: "id", Type: model.Text(), DB: &model.FieldDB{PK: true}, OmitEmpty: true},
+		{Name: "tenant_id", Type: model.Text(), NotNull: true, ServerOnly: true},
+		{Name: "reservation_id", Type: model.Text(), NotNull: true, Ref: &ReservationModel, DB: &model.FieldDB{RefColumn: "id"}},
+		{Name: "channel", Type: model.Text(), NotNull: true},
+		{Name: "reply", Type: model.Text(), NotNull: true},
+		{Name: "by_user_id", Type: model.Text(), OmitEmpty: true, ServerOnly: true},
+		{Name: "replied_at", Type: model.NanoTime(), OmitEmpty: true, ServerOnly: true},
 	},
 }
 
@@ -413,6 +458,30 @@ var DeskReservationModel = model.Definition{
 		{Name: "staff_name", Type: model.Text(), OmitEmpty: true},
 		{Name: "service_name", Type: model.Text(), OmitEmpty: true},
 		{Name: "notes", Type: model.Text(), OmitEmpty: true},
+		// ¿viene?: la última respuesta y cuántos intentos van.
+		{Name: "last_reply", Type: model.Text(), OmitEmpty: true},
+		{Name: "reply_count", Type: model.Int(), OmitEmpty: true},
+		// status_since: desde cuándo está en su estado actual (Unix). Cero en una reserva importada, sin historia.
+		{Name: "status_since", Type: model.Int(), OmitEmpty: true},
+	},
+}
+
+// ReservationHistoryModel es «Cambios de esta cita»: los estados y las respuestas de una reserva, del más reciente al
+// más antiguo, con el nombre de quien los hizo resuelto en el servidor. Filtra por reservation_id.
+var ReservationHistoryModel = model.Definition{
+	Name:  "reservation_history",
+	Wire:  true,
+	Allow: model.Read,
+	Rules: model.Rules{Read: model.AddMyBusinessRule},
+	Fields: model.Fields{
+		{Name: "id", Type: model.Text(), OmitEmpty: true},
+		{Name: "reservation_id", Type: model.Text(), OmitEmpty: true},
+		{Name: "status", Type: model.Text(), OmitEmpty: true}, // el estado en que quedó; vacío en una respuesta
+		{Name: "reply", Type: model.Text(), OmitEmpty: true},  // lo que contestó; vacío en un cambio de estado
+		{Name: "channel", Type: model.Text(), OmitEmpty: true},
+		{Name: "changed_at", Type: model.NanoTime(), OmitEmpty: true},
+		{Name: "by_name", Type: model.Text(), OmitEmpty: true},
+		{Name: "automatic", Type: model.Bool(), OmitEmpty: true}, // lo hizo el sistema, no una persona
 	},
 }
 

@@ -75,18 +75,18 @@ func TestReservation_StatusTransitions(t *testing.T) {
 		rec := &ab.Reservation{Id: "r1", Status: status}
 		return e.do(op("reservation", model.Update), &crud.UpdateArgs{IDs: []string{"r1"}, Fields: []string{ab.Reservation_.Status}, Record: rec}, nil)
 	}
-	err := change(ab.StatusCompleted) // PENDING cannot complete
+	err := change(ab.StatusRescheduled) // only a move reschedules
 	if err == nil || err.Error() == "" {
-		t.Fatal("PENDING → COMPLETED was accepted")
+		t.Fatal("BOOKED → RESCHEDULED was accepted")
 	}
-	if got := e.reservation("r1").Status; got != ab.StatusPending {
+	if got := e.reservation("r1").Status; got != ab.StatusBooked {
 		t.Fatalf("status after the rejected change = %s", got)
 	}
-	if err := change(ab.StatusConfirmed); err != nil {
-		t.Fatalf("PENDING → CONFIRMED: %v", err)
+	if err := change(ab.StatusWaiting); err != nil {
+		t.Fatalf("BOOKED → WAITING: %v", err)
 	}
-	if got := e.reservation("r1").Status; got != ab.StatusConfirmed {
-		t.Fatalf("status = %s, want CONFIRMED", got)
+	if got := e.reservation("r1").Status; got != ab.StatusWaiting {
+		t.Fatalf("status = %s, want WAITING", got)
 	}
 }
 
@@ -104,13 +104,13 @@ func TestReservation_NoteEditedAlone(t *testing.T) {
 		t.Fatalf("note alone: %v", err)
 	}
 	got := e.reservation("r1")
-	if got.Notes != "llega con acompañante" || got.Status != ab.StatusPending {
-		t.Fatalf("after the note: notes=%q status=%s, want the note and PENDING untouched", got.Notes, got.Status)
+	if got.Notes != "llega con acompañante" || got.Status != ab.StatusBooked {
+		t.Fatalf("after the note: notes=%q status=%s, want the note and BOOKED untouched", got.Notes, got.Status)
 	}
-	if err := update([]string{ab.Reservation_.Status, ab.Reservation_.Notes}, &ab.Reservation{Id: "r1", Status: ab.StatusConfirmed, Notes: "confirmada por teléfono"}); err != nil {
+	if err := update([]string{ab.Reservation_.Status, ab.Reservation_.Notes}, &ab.Reservation{Id: "r1", Status: ab.StatusWaiting, Notes: "confirmada por teléfono"}); err != nil {
 		t.Fatalf("status and note together: %v", err)
 	}
-	if got := e.reservation("r1"); got.Status != ab.StatusConfirmed || got.Notes != "confirmada por teléfono" {
+	if got := e.reservation("r1"); got.Status != ab.StatusWaiting || got.Notes != "confirmada por teléfono" {
 		t.Fatalf("after both: %+v", got)
 	}
 	if err := update([]string{ab.Reservation_.Overbooked}, &ab.Reservation{Id: "r1", Overbooked: true}); err == nil {
@@ -152,12 +152,12 @@ func TestForwardingOperationsGone(t *testing.T) {
 	}
 }
 
-func TestExpiry_RecordsCount(t *testing.T) {
+func TestExpiry_ClosesPastDaysAsNoShow(t *testing.T) {
 	e := newEnv(t)
 	past := time.NowUnix() - time.Day
 	for _, id := range []string{"p1", "p2"} {
 		row := &ab.Reservation{Id: id, ClientId: "c", EmployeeServiceConfigId: "cfg1", StaffIdsnapshot: "s1", ServiceIdsnapshot: "v1",
-			ReservationTime: int64(past), Status: ab.StatusPending, Origin: ab.OriginCounter, Revision: 1}
+			ReservationTime: int64(past), Status: ab.StatusBooked, Origin: ab.OriginCounter, Revision: 1}
 		if err := e.mod.StoreReservation().Create(row); err != nil {
 			t.Fatal(err)
 		}
@@ -168,7 +168,7 @@ func TestExpiry_RecordsCount(t *testing.T) {
 		t.Fatalf("expired = %d, want 2", order.Expired)
 	}
 	for _, id := range []string{"p1", "p2"} {
-		if got := e.reservation(id).Status; got != ab.StatusExpired {
+		if got := e.reservation(id).Status; got != ab.StatusNoShow {
 			t.Fatalf("%s status = %s", id, got)
 		}
 	}
@@ -178,41 +178,41 @@ func TestReservation_CreateHonorsDeskStatus(t *testing.T) {
 	e := newEnv(t)
 	e.schedule(0)
 
-	// 1. Confirmed at desk -> CONFIRMED.
+	// 1. The patient is already there -> WAITING.
 	var confirmed ab.Reservation
 	e.must(e.create(&ab.Reservation{
 		Id: "r-conf", ClientId: "c1", EmployeeServiceConfigId: "cfg1",
-		ReservationTime: int64(e.at(540)), Status: ab.StatusConfirmed,
+		ReservationTime: int64(e.at(540)), Status: ab.StatusWaiting,
 	}, &confirmed))
-	if confirmed.Status != ab.StatusConfirmed || e.reservation("r-conf").Status != ab.StatusConfirmed {
-		t.Fatalf("confirmed status = %q / %q, want %q", confirmed.Status, e.reservation("r-conf").Status, ab.StatusConfirmed)
+	if confirmed.Status != ab.StatusWaiting || e.reservation("r-conf").Status != ab.StatusWaiting {
+		t.Fatalf("confirmed status = %q / %q, want %q", confirmed.Status, e.reservation("r-conf").Status, ab.StatusWaiting)
 	}
 
-	// 2. Unreachable from PENDING via userEventTo (COMPLETED) -> ErrInvalidTransition.
+	// 2. Not reachable by a person from BOOKED (RESCHEDULED) -> ErrInvalidTransition.
 	err := e.create(&ab.Reservation{
 		Id: "r-bad", ClientId: "c1", EmployeeServiceConfigId: "cfg1",
-		ReservationTime: int64(e.at(570)), Status: ab.StatusCompleted,
+		ReservationTime: int64(e.at(570)), Status: ab.StatusRescheduled,
 	}, &ab.Reservation{})
 	if err == nil || !strings.Contains(err.Error(), ab.ErrInvalidTransition.Error()) {
-		t.Fatalf("COMPLETED on create err = %v, want ErrInvalidTransition", err)
+		t.Fatalf("RESCHEDULED on create err = %v, want ErrInvalidTransition", err)
 	}
 
-	// 3. Empty or PENDING -> PENDING.
+	// 3. Empty or BOOKED -> BOOKED.
 	var emptyStatus ab.Reservation
 	e.must(e.create(&ab.Reservation{
 		Id: "r-empty", ClientId: "c1", EmployeeServiceConfigId: "cfg1",
 		ReservationTime: int64(e.at(600)),
 	}, &emptyStatus))
-	if emptyStatus.Status != ab.StatusPending {
-		t.Fatalf("empty status = %q, want %q", emptyStatus.Status, ab.StatusPending)
+	if emptyStatus.Status != ab.StatusBooked {
+		t.Fatalf("empty status = %q, want %q", emptyStatus.Status, ab.StatusBooked)
 	}
 
-	// 4. Online reservation always stays PENDING.
+	// 4. Online reservation always stays BOOKED.
 	online, err := e.online("ol-1", 630)
 	if err != nil {
 		t.Fatalf("online: %v", err)
 	}
-	if got := e.reservation(online.ReservationId).Status; got != ab.StatusPending {
-		t.Fatalf("online reservation status = %q, want %q", got, ab.StatusPending)
+	if got := e.reservation(online.ReservationId).Status; got != ab.StatusBooked {
+		t.Fatalf("online reservation status = %q, want %q", got, ab.StatusBooked)
 	}
 }

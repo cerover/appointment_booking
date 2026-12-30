@@ -142,6 +142,9 @@ func (s *ScheduleView) buildEditor(
 		Exceptions: func() []scheduleeditor.Exception {
 			out := make([]scheduleeditor.Exception, 0, len(exceptions))
 			for _, x := range exceptions {
+				if x.ExceptionType == ab.ExcBlockedByDesk {
+					continue // no es del horario del profesional: la maneja recepción en la pantalla de reservas
+				}
 				out = append(out, scheduleeditor.Exception{
 					ID:       x.Id,
 					Date:     s.unixToDay(x.SpecificDate),

@@ -181,14 +181,14 @@ func holdsSlot(status string) bool {
 }
 
 // Charge responde cuánto se cobra por una reserva (lo llama payment_manager vía
-// su ChargeReader). Solo es pagable una reserva PENDING o CONFIRMED, sin pago y
+// su ChargeReader). Solo es pagable una reserva vigente, sin pago y
 // con precio; una online, solo si le quedan PaymentWindowSeconds de retención (§5).
 func (m *Module) Charge(tenantId, reservationId string) (amount int64, currency string, payable bool, err error) {
 	res, err := m.GetReservation(tenantId, reservationId)
 	if err != nil { // C1
 		return 0, "", false, err
 	}
-	if (res.Status != StatusPending && res.Status != StatusConfirmed) || res.PaymentId != "" || res.PriceSnapshot <= 0 { // C2
+	if !payableStatus(res.Status) || res.PaymentId != "" || res.PriceSnapshot <= 0 { // C2
 		return 0, "", false, nil
 	}
 	if res.Origin == OriginOnline && res.HoldUntil-time.NowUnix() < PaymentWindowSeconds { // C3, C4
@@ -214,11 +214,11 @@ func MinorUnits(price float64, currency string) (int64, error) {
 	return 0, ErrUnsupportedCurrency
 }
 
-// ConfirmPaidReservation confirma la reserva que se pagó con paymentId (§6).
+// MarkReservationPaid deja la reserva pagada con paymentId (§6), sin cambiar dónde está el paciente.
 // La llama la raíz de composición al recibir payment.paid; es idempotente.
 // El pago se verifica con PaymentReader contra el precio congelado, sin la
 // ventana de pago: un pago aprobado dentro de la retención vale.
-func (m *Module) ConfirmPaidReservation(tenantId, reservationId, paymentId string) error {
+func (m *Module) MarkReservationPaid(tenantId, reservationId, paymentId string) error {
 	if m.payments == nil { // F1
 		return ErrPaymentsUnavailable
 	}
@@ -241,7 +241,7 @@ func (m *Module) ConfirmPaidReservation(tenantId, reservationId, paymentId strin
 	if err != nil || currency != res.CurrencySnapshot || paid < price { // F4
 		return ErrPaymentNotVerified
 	}
-	if res.Status != StatusPending && res.Status != StatusConfirmed { // F5 otro
+	if !payableStatus(res.Status) { // F5
 		return ErrReservationNotPayable
 	}
 
@@ -254,53 +254,50 @@ func (m *Module) ConfirmPaidReservation(tenantId, reservationId, paymentId strin
 		if got.Revision != res.Revision { // F6
 			return ErrConflict
 		}
-		if got.Status == StatusPending { // F5 PENDING
-			got.Status = StatusConfirmed
-		}
 		got.PaymentId = paymentId
 		got.HoldUntil = 0
 		got.UpdatedAt = time.NowNano()
 		got.UpdatedBy = ActorPayments
 		got.Revision++
 		updated = got
-		return tx.UpdateFields(&got, got.Id, []string{Reservation_.Status, Reservation_.PaymentId, Reservation_.HoldUntil, Reservation_.UpdatedAt, Reservation_.UpdatedBy, Reservation_.Revision})
+		return tx.UpdateFields(&got, got.Id, []string{Reservation_.PaymentId, Reservation_.HoldUntil, Reservation_.UpdatedAt, Reservation_.UpdatedBy, Reservation_.Revision})
 	})
 	if err != nil {
 		return err
 	}
 	if m.pub != nil {
-		m.pub.Publish(events.Event{Topic: EventReservationConfirmed, Payload: &updated})
+		m.pub.Publish(events.Event{Topic: EventReservationPaid, Payload: &updated})
 	}
 	return nil
 }
 
-// ActorPayments es el autor que queda en una reserva confirmada por su pago.
+// ActorPayments es el autor que queda en una reserva pagada.
 const ActorPayments = "payment_manager"
 
 // ActorSystem es el autor de los vencimientos automáticos.
 const ActorSystem = "system"
 
-// ExpirePendingReservations vence las reservas PENDING cuya hora ya pasó o
-// cuya retención online venció (§7). Devuelve cuántas venció.
-func (m *Module) ExpirePendingReservations(tenantId string, now time.Unix) (int, error) {
+// CloseElapsedReservations cierra lo que ya pasó (§7): las reservas en línea sin pagar, quienes no vinieron y las
+// atenciones que quedaron abiertas. Devuelve cuántas cambió. La app lo llama al arrancar y cada hora.
+func (m *Module) CloseElapsedReservations(tenantId string, now time.Unix) (int, error) {
 	if err := m.own(tenantId); err != nil {
 		return 0, err
 	}
-	var expired []Reservation
+	var closed []Reservation
 	err := m.store.Atomic(func(tx crud.Tx) error {
 		var err error
-		expired, err = m.expireIn(m.repoOn(tx), now)
+		closed, err = m.closeElapsedIn(m.repoOn(tx), now)
 		return err
 	})
 	if err != nil {
 		return 0, err
 	}
 	if m.pub != nil {
-		for i := range expired {
-			m.pub.Publish(events.Event{Topic: EventReservationExpired, Payload: &expired[i]})
+		for i := range closed {
+			m.pub.Publish(events.Event{Topic: eventOfClosed(closed[i].Status), Payload: &closed[i]})
 		}
 	}
-	return len(expired), nil
+	return len(closed), nil
 }
 
 // ActiveByStaff implementa el contrato de agenda para módulos consumidores (ej. clinical_encounter): las reservas
@@ -328,10 +325,19 @@ func (m *Module) ActiveByStaff(tenantID, staffID string, from, to time.Unix) (re
 	return reservationIDs, patientIDs, serviceIDs, startTimes, statuses, nil
 }
 
+// payableStatus dice si una reserva en ese estado todavía se puede cobrar: también después de atendida.
+func payableStatus(status string) bool {
+	switch status {
+	case StatusBooked, StatusWaiting, StatusInCare, StatusCompleted:
+		return true
+	}
+	return false
+}
+
 // inAgenda dice si una reserva con ese estado ocupa la agenda del profesional.
 func inAgenda(status string) bool {
 	switch status {
-	case StatusPending, StatusConfirmed, StatusCompleted, StatusNoShow, StatusConflicted:
+	case StatusBooked, StatusWaiting, StatusInCare, StatusCompleted, StatusNoShow, StatusConflicted:
 		return true
 	}
 	return false

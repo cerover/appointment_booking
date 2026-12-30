@@ -327,7 +327,6 @@ type Reservation struct {
 	Status string
 	Origin string
 	RescheduledFromId string
-	StatusBeforeConflict string
 	PaymentId string
 	HoldUntil time.Unix
 	Notes string
@@ -341,7 +340,7 @@ func (m *Reservation) ModelName() string { return "reservation" }
 
 func (m *Reservation) Schema() []model.Field { return ReservationModel.Fields }
 
-func (m *Reservation) Pointers() []any { return []any{&m.Id, &m.TenantId, &m.ClientId, &m.CreatorUserId, &m.EmployeeServiceConfigId, &m.StaffIdsnapshot, &m.ServiceIdsnapshot, &m.DurationMinSnapshot, &m.PriceSnapshot, &m.CurrencySnapshot, &m.ReservationTime, &m.Status, &m.Origin, &m.RescheduledFromId, &m.StatusBeforeConflict, &m.PaymentId, (*int64)(&m.HoldUntil), &m.Notes, &m.Overbooked, (*int64)(&m.UpdatedAt), &m.UpdatedBy, &m.Revision} }
+func (m *Reservation) Pointers() []any { return []any{&m.Id, &m.TenantId, &m.ClientId, &m.CreatorUserId, &m.EmployeeServiceConfigId, &m.StaffIdsnapshot, &m.ServiceIdsnapshot, &m.DurationMinSnapshot, &m.PriceSnapshot, &m.CurrencySnapshot, &m.ReservationTime, &m.Status, &m.Origin, &m.RescheduledFromId, &m.PaymentId, (*int64)(&m.HoldUntil), &m.Notes, &m.Overbooked, (*int64)(&m.UpdatedAt), &m.UpdatedBy, &m.Revision} }
 
 func (m *Reservation) IsNil() bool { return m == nil }
 
@@ -360,7 +359,6 @@ func (m *Reservation) EncodeFields(w model.FieldWriter) {
 	if m.Status != "" { w.String("status", m.Status) }
 	if m.Origin != "" { w.String("origin", m.Origin) }
 	if m.RescheduledFromId != "" { w.String("rescheduled_from_id", m.RescheduledFromId) }
-	if m.StatusBeforeConflict != "" { w.String("status_before_conflict", m.StatusBeforeConflict) }
 	if m.PaymentId != "" { w.String("payment_id", m.PaymentId) }
 	if m.HoldUntil != 0 { w.Int("hold_until", int64(m.HoldUntil)) }
 	if m.Notes != "" { w.String("notes", m.Notes) }
@@ -385,7 +383,6 @@ func (m *Reservation) DecodeFields(r model.FieldReader) {
 	if v, ok := r.String("status"); ok { m.Status = v }
 	if v, ok := r.String("origin"); ok { m.Origin = v }
 	if v, ok := r.String("rescheduled_from_id"); ok { m.RescheduledFromId = v }
-	if v, ok := r.String("status_before_conflict"); ok { m.StatusBeforeConflict = v }
 	if v, ok := r.String("payment_id"); ok { m.PaymentId = v }
 	if v, ok := r.Int("hold_until"); ok { m.HoldUntil = time.Unix(v) }
 	if v, ok := r.String("notes"); ok { m.Notes = v }
@@ -430,7 +427,6 @@ var Reservation_ = struct {
 	Status string
 	Origin string
 	RescheduledFromId string
-	StatusBeforeConflict string
 	PaymentId string
 	HoldUntil string
 	Notes string
@@ -453,7 +449,6 @@ var Reservation_ = struct {
 	Status: "status",
 	Origin: "origin",
 	RescheduledFromId: "rescheduled_from_id",
-	StatusBeforeConflict: "status_before_conflict",
 	PaymentId: "payment_id",
 	HoldUntil: "hold_until",
 	Notes: "notes",
@@ -466,6 +461,151 @@ var Reservation_ = struct {
 func (m *Reservation) SchemaExt() []model.FieldExt {
 	return []model.FieldExt{
 		{Field: ReservationModel.Fields[4], Ref: "employee_service_config", RefColumn: "id", OnDelete: ""},
+	}
+}
+
+type ReservationChange struct {
+	Id string
+	TenantId string
+	ReservationId string
+	Status string
+	ByUserId string
+	ChangedAt time.Nano
+}
+
+func (m *ReservationChange) ModelName() string { return "reservation_change" }
+
+func (m *ReservationChange) Schema() []model.Field { return ReservationChangeModel.Fields }
+
+func (m *ReservationChange) Pointers() []any { return []any{&m.Id, &m.TenantId, &m.ReservationId, &m.Status, &m.ByUserId, (*int64)(&m.ChangedAt)} }
+
+func (m *ReservationChange) IsNil() bool { return m == nil }
+
+func (m *ReservationChange) EncodeFields(w model.FieldWriter) {
+	if m.Id != "" { w.String("id", m.Id) }
+	w.String("tenant_id", m.TenantId)
+	w.String("reservation_id", m.ReservationId)
+	w.String("status", m.Status)
+	if m.ByUserId != "" { w.String("by_user_id", m.ByUserId) }
+	w.Int("changed_at", int64(m.ChangedAt))
+}
+
+func (m *ReservationChange) DecodeFields(r model.FieldReader) {
+	if v, ok := r.String("id"); ok { m.Id = v }
+	if v, ok := r.String("tenant_id"); ok { m.TenantId = v }
+	if v, ok := r.String("reservation_id"); ok { m.ReservationId = v }
+	if v, ok := r.String("status"); ok { m.Status = v }
+	if v, ok := r.String("by_user_id"); ok { m.ByUserId = v }
+	if v, ok := r.Int("changed_at"); ok { m.ChangedAt = time.Nano(v) }
+}
+
+type ReservationChangeList []*ReservationChange
+
+func (s *ReservationChangeList) Len() int             { return len(*s) }
+func (s *ReservationChangeList) At(i int) model.Fielder { return (*s)[i] }
+func (s *ReservationChangeList) Append() model.Fielder  { v := &ReservationChange{}; *s = append(*s, v); return v }
+func (s *ReservationChangeList) IsNil() bool          { return s == nil }
+func (s *ReservationChangeList) EncodeFields(_ model.FieldWriter) {}
+func (s *ReservationChangeList) DecodeFields(_ model.FieldReader) {}
+
+func (m *ReservationChange) Validate(action byte) error {
+	return model.ValidateFields(action, m)
+}
+
+func (*ReservationChange) Allow() model.Action     { return ReservationChangeModel.Allow }
+func (*ReservationChangeList) Allow() model.Action { return ReservationChangeModel.Allow }
+
+var ReservationChange_ = struct {
+	Id string
+	TenantId string
+	ReservationId string
+	Status string
+	ByUserId string
+	ChangedAt string
+}{
+	Id: "id",
+	TenantId: "tenant_id",
+	ReservationId: "reservation_id",
+	Status: "status",
+	ByUserId: "by_user_id",
+	ChangedAt: "changed_at",
+}
+
+type PatientReply struct {
+	Id string
+	TenantId string
+	ReservationId string
+	Channel string
+	Reply string
+	ByUserId string
+	RepliedAt time.Nano
+}
+
+func (m *PatientReply) ModelName() string { return "patient_reply" }
+
+func (m *PatientReply) Schema() []model.Field { return PatientReplyModel.Fields }
+
+func (m *PatientReply) Pointers() []any { return []any{&m.Id, &m.TenantId, &m.ReservationId, &m.Channel, &m.Reply, &m.ByUserId, (*int64)(&m.RepliedAt)} }
+
+func (m *PatientReply) IsNil() bool { return m == nil }
+
+func (m *PatientReply) EncodeFields(w model.FieldWriter) {
+	if m.Id != "" { w.String("id", m.Id) }
+	w.String("tenant_id", m.TenantId)
+	w.String("reservation_id", m.ReservationId)
+	w.String("channel", m.Channel)
+	w.String("reply", m.Reply)
+	if m.ByUserId != "" { w.String("by_user_id", m.ByUserId) }
+	if m.RepliedAt != 0 { w.Int("replied_at", int64(m.RepliedAt)) }
+}
+
+func (m *PatientReply) DecodeFields(r model.FieldReader) {
+	if v, ok := r.String("id"); ok { m.Id = v }
+	if v, ok := r.String("tenant_id"); ok { m.TenantId = v }
+	if v, ok := r.String("reservation_id"); ok { m.ReservationId = v }
+	if v, ok := r.String("channel"); ok { m.Channel = v }
+	if v, ok := r.String("reply"); ok { m.Reply = v }
+	if v, ok := r.String("by_user_id"); ok { m.ByUserId = v }
+	if v, ok := r.Int("replied_at"); ok { m.RepliedAt = time.Nano(v) }
+}
+
+type PatientReplyList []*PatientReply
+
+func (s *PatientReplyList) Len() int             { return len(*s) }
+func (s *PatientReplyList) At(i int) model.Fielder { return (*s)[i] }
+func (s *PatientReplyList) Append() model.Fielder  { v := &PatientReply{}; *s = append(*s, v); return v }
+func (s *PatientReplyList) IsNil() bool          { return s == nil }
+func (s *PatientReplyList) EncodeFields(_ model.FieldWriter) {}
+func (s *PatientReplyList) DecodeFields(_ model.FieldReader) {}
+
+func (m *PatientReply) Validate(action byte) error {
+	return model.ValidateFields(action, m)
+}
+
+func (*PatientReply) Allow() model.Action     { return PatientReplyModel.Allow }
+func (*PatientReplyList) Allow() model.Action { return PatientReplyModel.Allow }
+
+var PatientReply_ = struct {
+	Id string
+	TenantId string
+	ReservationId string
+	Channel string
+	Reply string
+	ByUserId string
+	RepliedAt string
+}{
+	Id: "id",
+	TenantId: "tenant_id",
+	ReservationId: "reservation_id",
+	Channel: "channel",
+	Reply: "reply",
+	ByUserId: "by_user_id",
+	RepliedAt: "replied_at",
+}
+
+func (m *PatientReply) SchemaExt() []model.FieldExt {
+	return []model.FieldExt{
+		{Field: PatientReplyModel.Fields[2], Ref: "reservation", RefColumn: "id", OnDelete: ""},
 	}
 }
 
@@ -1304,6 +1444,9 @@ type DeskReservation struct {
 	StaffName string
 	ServiceName string
 	Notes string
+	LastReply string
+	ReplyCount int64
+	StatusSince int64
 }
 
 func (m *DeskReservation) ModelName() string { return "desk_reservation" }
@@ -1312,7 +1455,7 @@ func (m *DeskReservation) Wire() bool { return true }
 
 func (m *DeskReservation) Schema() []model.Field { return DeskReservationModel.Fields }
 
-func (m *DeskReservation) Pointers() []any { return []any{&m.Id, &m.Date, &m.ClientId, &m.StaffId, &m.ServiceId, &m.Specialty, &m.Status, &m.Origin, &m.Overbooked, &m.Paid, &m.CreatorUserId, &m.ReservationTime, &m.TimeLabel, &m.DurationMin, &m.Price, &m.Currency, &m.PatientName, &m.PatientDocument, &m.PatientPhone, &m.PatientEmail, &m.StaffName, &m.ServiceName, &m.Notes} }
+func (m *DeskReservation) Pointers() []any { return []any{&m.Id, &m.Date, &m.ClientId, &m.StaffId, &m.ServiceId, &m.Specialty, &m.Status, &m.Origin, &m.Overbooked, &m.Paid, &m.CreatorUserId, &m.ReservationTime, &m.TimeLabel, &m.DurationMin, &m.Price, &m.Currency, &m.PatientName, &m.PatientDocument, &m.PatientPhone, &m.PatientEmail, &m.StaffName, &m.ServiceName, &m.Notes, &m.LastReply, &m.ReplyCount, &m.StatusSince} }
 
 func (m *DeskReservation) IsNil() bool { return m == nil }
 
@@ -1340,6 +1483,9 @@ func (m *DeskReservation) EncodeFields(w model.FieldWriter) {
 	if m.StaffName != "" { w.String("staff_name", m.StaffName) }
 	if m.ServiceName != "" { w.String("service_name", m.ServiceName) }
 	if m.Notes != "" { w.String("notes", m.Notes) }
+	if m.LastReply != "" { w.String("last_reply", m.LastReply) }
+	if m.ReplyCount != 0 { w.Int("reply_count", m.ReplyCount) }
+	if m.StatusSince != 0 { w.Int("status_since", m.StatusSince) }
 }
 
 func (m *DeskReservation) DecodeFields(r model.FieldReader) {
@@ -1366,6 +1512,9 @@ func (m *DeskReservation) DecodeFields(r model.FieldReader) {
 	if v, ok := r.String("staff_name"); ok { m.StaffName = v }
 	if v, ok := r.String("service_name"); ok { m.ServiceName = v }
 	if v, ok := r.String("notes"); ok { m.Notes = v }
+	if v, ok := r.String("last_reply"); ok { m.LastReply = v }
+	if v, ok := r.Int("reply_count"); ok { m.ReplyCount = v }
+	if v, ok := r.Int("status_since"); ok { m.StatusSince = v }
 }
 
 type DeskReservationList []*DeskReservation
@@ -1383,6 +1532,65 @@ func (m *DeskReservation) Validate(action byte) error {
 
 func (*DeskReservation) Allow() model.Action     { return DeskReservationModel.Allow }
 func (*DeskReservationList) Allow() model.Action { return DeskReservationModel.Allow }
+
+type ReservationHistory struct {
+	Id string
+	ReservationId string
+	Status string
+	Reply string
+	Channel string
+	ChangedAt time.Nano
+	ByName string
+	Automatic bool
+}
+
+func (m *ReservationHistory) ModelName() string { return "reservation_history" }
+
+func (m *ReservationHistory) Wire() bool { return true }
+
+func (m *ReservationHistory) Schema() []model.Field { return ReservationHistoryModel.Fields }
+
+func (m *ReservationHistory) Pointers() []any { return []any{&m.Id, &m.ReservationId, &m.Status, &m.Reply, &m.Channel, (*int64)(&m.ChangedAt), &m.ByName, &m.Automatic} }
+
+func (m *ReservationHistory) IsNil() bool { return m == nil }
+
+func (m *ReservationHistory) EncodeFields(w model.FieldWriter) {
+	if m.Id != "" { w.String("id", m.Id) }
+	if m.ReservationId != "" { w.String("reservation_id", m.ReservationId) }
+	if m.Status != "" { w.String("status", m.Status) }
+	if m.Reply != "" { w.String("reply", m.Reply) }
+	if m.Channel != "" { w.String("channel", m.Channel) }
+	if m.ChangedAt != 0 { w.Int("changed_at", int64(m.ChangedAt)) }
+	if m.ByName != "" { w.String("by_name", m.ByName) }
+	if m.Automatic { w.Bool("automatic", m.Automatic) }
+}
+
+func (m *ReservationHistory) DecodeFields(r model.FieldReader) {
+	if v, ok := r.String("id"); ok { m.Id = v }
+	if v, ok := r.String("reservation_id"); ok { m.ReservationId = v }
+	if v, ok := r.String("status"); ok { m.Status = v }
+	if v, ok := r.String("reply"); ok { m.Reply = v }
+	if v, ok := r.String("channel"); ok { m.Channel = v }
+	if v, ok := r.Int("changed_at"); ok { m.ChangedAt = time.Nano(v) }
+	if v, ok := r.String("by_name"); ok { m.ByName = v }
+	if v, ok := r.Bool("automatic"); ok { m.Automatic = v }
+}
+
+type ReservationHistoryList []*ReservationHistory
+
+func (s *ReservationHistoryList) Len() int             { return len(*s) }
+func (s *ReservationHistoryList) At(i int) model.Fielder { return (*s)[i] }
+func (s *ReservationHistoryList) Append() model.Fielder  { v := &ReservationHistory{}; *s = append(*s, v); return v }
+func (s *ReservationHistoryList) IsNil() bool          { return s == nil }
+func (s *ReservationHistoryList) EncodeFields(_ model.FieldWriter) {}
+func (s *ReservationHistoryList) DecodeFields(_ model.FieldReader) {}
+
+func (m *ReservationHistory) Validate(action byte) error {
+	return model.ValidateFields(action, m)
+}
+
+func (*ReservationHistory) Allow() model.Action     { return ReservationHistoryModel.Allow }
+func (*ReservationHistoryList) Allow() model.Action { return ReservationHistoryModel.Allow }
 
 type PatientReservation struct {
 	Id string
@@ -1848,6 +2056,29 @@ func (m *Module) MountOperations(reg crud.Registry) {
 		},
 	})
 	reg.AddStoredEntity(crud.StoredEntity{
+		Model: &ReservationChange{},
+		NewList: func() model.ModelSlice { return &ReservationChangeList{} },
+		Store: m.StoreReservationChange(),
+		Rules: ReservationChangeModel.Rules,
+		MFA: ReservationChangeModel.MFA,
+		Search: func(a crud.CurrentUser, filter model.Model) ([]storage.Condition, error) {
+			return (&ReservationChange{}).Search(a, filter.(*ReservationChange), m)
+		},
+	})
+	reg.AddStoredEntity(crud.StoredEntity{
+		Model: &PatientReply{},
+		NewList: func() model.ModelSlice { return &PatientReplyList{} },
+		Store: m.StorePatientReply(),
+		Rules: PatientReplyModel.Rules,
+		MFA: PatientReplyModel.MFA,
+		Create: func(a crud.CurrentUser, tx crud.Tx, rec model.Model) (crud.RuleAnswer, error) {
+			return rec.(*PatientReply).Create(a, tx, m)
+		},
+		Search: func(a crud.CurrentUser, filter model.Model) ([]storage.Condition, error) {
+			return (&PatientReply{}).Search(a, filter.(*PatientReply), m)
+		},
+	})
+	reg.AddStoredEntity(crud.StoredEntity{
 		Model: &ReservationOverbooking{},
 		NewList: func() model.ModelSlice { return &ReservationOverbookingList{} },
 		Store: m.StoreReservationOverbooking(),
@@ -1923,6 +2154,9 @@ func (m *Module) MountOperations(reg crud.Registry) {
 	})
 	reg.AddReadOnlyEntity(&DeskReservation{}, func() model.Model { return &DeskReservation{} }, func(a crud.CurrentUser, args crud.ReadArgs, filter model.Model) (model.ModelSlice, error) {
 		return (&DeskReservation{}).Read(a, filter.(*DeskReservation), args, m)
+	})
+	reg.AddReadOnlyEntity(&ReservationHistory{}, func() model.Model { return &ReservationHistory{} }, func(a crud.CurrentUser, args crud.ReadArgs, filter model.Model) (model.ModelSlice, error) {
+		return (&ReservationHistory{}).Read(a, filter.(*ReservationHistory), args, m)
 	})
 	reg.AddReadOnlyEntity(&PatientReservation{}, func() model.Model { return &PatientReservation{} }, func(a crud.CurrentUser, args crud.ReadArgs, filter model.Model) (model.ModelSlice, error) {
 		return (&PatientReservation{}).Read(a, filter.(*PatientReservation), args, m)

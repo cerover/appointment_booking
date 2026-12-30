@@ -5,7 +5,7 @@ import (
 	"webtyp.com/time"
 )
 
-// Create es la regla de negocio de crear online_reservation: retiene la hora (reserva PENDING, origin ONLINE, OnlineHoldSeconds de retención)
+// Create es la regla de negocio de crear online_reservation: retiene la hora (reserva BOOKED, origin ONLINE, OnlineHoldSeconds de retención)
 // dentro de esta transacción y pide la llamada externa Process, que resuelve al paciente y empieza el cobro en la misma petición.
 // Un paciente ya registrado no puede tener más de MaxOnlineHolds retenciones vigentes.
 // crud ya validó el esquema, los campos solo del servidor, los límites y el permiso antes de llamarte.
@@ -25,7 +25,7 @@ func (p *OnlineReservation) Create(a crud.CurrentUser, tx crud.Tx, m *Module) (c
 		}
 		holds := 0
 		for _, res := range mine {
-			if res.Origin == OriginOnline && res.Status == StatusPending && res.HoldUntil > now {
+			if res.Origin == OriginOnline && res.Status == StatusBooked && res.HoldUntil > now {
 				holds++
 			}
 		}
@@ -40,7 +40,7 @@ func (p *OnlineReservation) Create(a crud.CurrentUser, tx crud.Tx, m *Module) (c
 	if err := m.prepareReservation(r, &res, false, false); err != nil {
 		return crud.RuleAnswer{}, err
 	}
-	if err := tx.Create(&res); err != nil {
+	if err := r.createReservation(&res); err != nil {
 		return crud.RuleAnswer{}, err
 	}
 	paymentId, err := newPaymentId() // aleatorio: viaja en la URL de vuelta y abre el comprobante (online_receipt)

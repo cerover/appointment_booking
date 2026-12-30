@@ -131,9 +131,9 @@ func (v *DeskView) footer() *Element {
 	m := &v.move
 	f := &crudfooter.CrudFooter{
 		Host: NameDeskAside, NamePrefix: "desk-",
-		Mode: m.kind,
+		Mode:       m.kind,
 		HasChecked: m.hasChecked, HasEdits: m.hasEdits, SaveOn: m.saveOn, SaveOff: m.saveOff,
-		Active: m.open.Get,
+		Active:    m.open.Get,
 		CanCreate: false, NoNew: true, CanDelete: true, CanBulkEdit: true,
 		Tips:       &m.tips,
 		SetMode:    v.setFooterMode,
@@ -150,7 +150,7 @@ func (v *DeskView) reservationOpen() bool { return v.editingID != "" || v.slotUT
 
 // movableStatus: solo una reserva viva y sin atender se puede cancelar o pasar a otro día.
 func movableStatus(status string) bool {
-	return status == ab.StatusPending || status == ab.StatusConfirmed || status == ab.StatusConflicted
+	return status == ab.StatusBooked || status == ab.StatusWaiting || status == ab.StatusConflicted
 }
 
 // shownIDs son todas las reservas que la lista muestra, marcables o no: el contador «k / N» cuenta lo que se ve.
@@ -219,7 +219,7 @@ func (v *DeskView) syncFooter() {
 	m.openID.Set(v.editingID)
 	m.picking.Set(m.stage == moveReview)
 	m.footerOn.Set(m.composing.Get() || m.mode.On().Get() || m.stage != moveIdle || kind != crudfooter.ModeNormal)
-	m.header.Set(m.stage != moveReview) // el contador nunca desaparece: cuenta lo que la lista muestra
+	m.header.Set(m.stage != moveReview && !v.blocking()) // el contador nunca desaparece: cuenta lo que la lista muestra
 
 	var hint lang.Text
 	say := func(t lang.Text) { hint = t }

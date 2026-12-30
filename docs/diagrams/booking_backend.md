@@ -74,10 +74,10 @@ flowchart TD
     O2 -- no --> CR[CreateReservation con<br>Origin ONLINE, HoldUntil = ahora + OnlineHoldSeconds]
     CR --> O3{O3: ¿error de CreateReservation?}
     O3 -- sí --> E2[devolver el error<br>ErrSlotTaken, ErrIdTaken…]
-    O3 -- no --> OK[reserva PENDING retenida]
+    O3 -- no --> OK[reserva BOOKED retenida]
 ```
 
-"Retención activa" = reserva del paciente con `Origin ONLINE`, `Status PENDING` y
+"Retención activa" = reserva del paciente con `Origin ONLINE`, `Status BOOKED` y
 `HoldUntil > ahora`.
 
 ## 5. `Charge(tenant, reserva)` — lo llama payment_manager
@@ -86,7 +86,7 @@ flowchart TD
 flowchart TD
     A[Charge] --> C1{C1: ¿reserva del tenant?}
     C1 -- no --> NF[ErrNotFound]
-    C1 -- sí --> C2{C2: ¿PENDING o CONFIRMED,<br>sin PaymentId y precio > 0?}
+    C1 -- sí --> C2{C2: ¿BOOKED, WAITING, IN_CARE o COMPLETED,<br>sin PaymentId y precio > 0?}
     C2 -- no --> NP[payable = false]
     C2 -- sí --> C3{C3: ¿ONLINE?}
     C3 -- no --> YES[payable = true]
@@ -100,36 +100,36 @@ flowchart TD
     M -- otra --> EC[ErrUnsupportedCurrency]
 ```
 
-## 6. `ConfirmPaidReservation(tenant, reserva, pago)` — la llama la raíz de composición al recibir `payment.paid`
+## 6. `MarkReservationPaid(tenant, reserva, pago)` — la llama la raíz de composición al recibir `payment.paid`
 
 ```mermaid
 flowchart TD
-    A[ConfirmPaidReservation] --> F1{F1: ¿Payments configurado?}
+    A[MarkReservationPaid] --> F1{F1: ¿Payments configurado?}
     F1 -- no --> E0[ErrPaymentsUnavailable]
     F1 -- sí --> F2{F2: ¿reserva del tenant?}
     F2 -- no --> NF[ErrNotFound]
     F2 -- sí --> F3{F3: ¿PaymentId?}
-    F3 -- "igual a este pago" --> IDEM[nil: ya confirmada]
+    F3 -- "igual a este pago" --> IDEM[nil: ya pagada]
     F3 -- "otro pago" --> E1[ErrAlreadyPaid]
     F3 -- vacío --> F4{F4: ¿PaidAmount falla o<br>cubre menos que el precio?}
     F4 -- sí --> E2[ErrPaymentNotVerified]
     F4 -- no --> F5{F5: ¿estado?}
-    F5 -- PENDING --> CF[CONFIRM con PaymentId,<br>HoldUntil = 0]
-    F5 -- CONFIRMED --> SET[guardar PaymentId]
+    F5 -- "BOOKED, WAITING, IN_CARE o COMPLETED" --> SET[guardar PaymentId, HoldUntil = 0<br>sin cambiar el estado]
     F5 -- otro --> E3[ErrReservationNotPayable<br>la raíz devuelve el pago]
-    CF --> F6{F6: ¿revisión coincide?}
-    SET --> F6
+    SET --> F6{F6: ¿revisión coincide?}
     F6 -- no --> E4[ErrConflict]
-    F6 -- sí --> EV[publicar evento de confirmación]
+    F6 -- sí --> EV[publicar EventReservationPaid]
 ```
 
-## 7. `ExpirePendingReservations(tenant, ahora)`
+## 7. `CloseElapsedReservations(tenant, ahora)` — tarea que `appkit` ejecuta cada hora
 
 ```mermaid
 flowchart TD
-    A[reservas PENDING del tenant] --> X1{X1: ¿hora de la cita ya pasó?}
-    X1 -- sí --> EXP[EXPIRE]
-    X1 -- no --> X2{X2: ¿HoldUntil > 0 y<br>HoldUntil < ahora?}
-    X2 -- sí --> EXP
+    A[reservas BOOKED e IN_CARE del tenant] --> X1{X1: ¿BOOKED con<br>0 < HoldUntil < ahora?}
+    X1 -- sí --> EXP[EXPIRED]
+    X1 -- no --> X2{X2: ¿de un día pasado?}
     X2 -- no --> KEEP[queda]
+    X2 -- sí --> X3{X3: ¿estado?}
+    X3 -- BOOKED --> NS[NO_SHOW]
+    X3 -- IN_CARE --> CO[COMPLETED]
 ```

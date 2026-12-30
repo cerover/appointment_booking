@@ -6,7 +6,7 @@ import (
 	"webtyp.com/model"
 )
 
-// WatchStaffAgenda llama a fn con el profesional cada vez que cambia una reserva de su agenda: creada, confirmada,
+// WatchStaffAgenda llama a fn con el profesional cada vez que cambia una reserva de su agenda: creada, pagada, llegada, en atención,
 // cancelada, completada, reagendada, expirada o en conflicto, venga de una operación crud o del flujo de reserva.
 // Necesita Deps.Subscriber; sin él no llama nunca. fn corre fuera de la escritura que la causó.
 // Ejemplo: m.WatchStaffAgenda(func(staffID string) { avisarAlProfesional(staffID) })
@@ -22,7 +22,8 @@ func agendaTopics() []string {
 		crud.Topic(Definition.Name, ReservationModel.Name, model.Create),
 		crud.Topic(Definition.Name, ReservationModel.Name, model.Update),
 		crud.Topic(Definition.Name, ReservationModel.Name, model.Delete),
-		EventReservationCreated, EventReservationConfirmed, EventReservationCancelled, EventReservationCompleted,
+		EventReservationCreated, EventReservationPaid, EventReservationArrived, EventReservationStarted, EventReservationReleased,
+		EventReservationCancelled, EventReservationCompleted,
 		EventReservationNoShow, EventReservationExpired, EventReservationRescheduled, EventReservationConflicted,
 	}
 }

@@ -51,11 +51,11 @@ var (
 const (
 	textResDate            lang.Text = "Date"
 	textResEmpty           lang.Text = "No reservations for this date"
-	textResConfirm         lang.Text = "Confirm"
 	textResCancel          lang.Text = "Cancel"
 	textResNoShow          lang.Text = "No show"
-	textResStatusPending   lang.Text = "Pending"
-	textResStatusConfirmed lang.Text = "Confirmed"
+	textResStatusBooked    lang.Text = "Booked"
+	textResStatusWaiting   lang.Text = "Waiting"
+	textResStatusInCare    lang.Text = "In care"
 	textResStatusCancelled lang.Text = "Cancelled"
 	textResStatusNoShow    lang.Text = "No show"
 	textResStatusCompleted lang.Text = "Completed"
@@ -65,7 +65,7 @@ const (
 )
 
 // ReservationsView es la pantalla «Reservas» de recepción: lista las reservas del día elegido y permite
-// confirmar, cancelar o marcar «no asistió» según las transiciones válidas de la FSM.
+// marcar la llegada, cancelar o marcar «no asistió» según las transiciones válidas de la FSM.
 type ReservationsView struct {
 	Element
 
@@ -176,16 +176,16 @@ func (v *ReservationsView) buildRow(r ab.DeskReservation) *Element {
 	badge := Span().Set(clsResStatus.AsAttr()).Text(reservationStatusLabel(r.Status))
 	actions := Div().Set(clsResActions.AsAttr())
 	switch r.Status {
-	case ab.StatusPending:
+	case ab.StatusBooked:
 		actions.Child(
-			v.statusButton(r.Id, ab.StatusConfirmed, textResConfirm),
-			v.statusButton(r.Id, ab.StatusCancelled, textResCancel),
-		)
-	case ab.StatusConfirmed:
-		actions.Child(
+			v.statusButton(r.Id, ab.StatusWaiting, textDeskArrived),
 			v.statusButton(r.Id, ab.StatusNoShow, textResNoShow),
 			v.statusButton(r.Id, ab.StatusCancelled, textResCancel),
 		)
+	case ab.StatusWaiting:
+		actions.Child(v.statusButton(r.Id, ab.StatusCancelled, textResCancel))
+	case ab.StatusNoShow:
+		actions.Child(v.statusButton(r.Id, ab.StatusWaiting, textDeskArrived))
 	}
 	// La clave incluye el estado para que dom reemplace la fila (insignia y acciones FSM) cuando cambia su estado.
 	return Div().Set(clsResRow.AsAttr()).Key(r.Id+":"+r.Status).Child(info, badge, actions)

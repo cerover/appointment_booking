@@ -112,13 +112,10 @@ flowchart TD
 flowchart TD
     A[abrir paso] --> Y1{Y1: ¿canal?}
     Y1 -- mesón --> Y2{Y2: ¿PaymentRequired?}
-    Y2 -- no --> CONF[Confirmar reserva → change_reservation_status CONFIRM]
-    CONF --> Y3{Y3: ¿falló?}
-    Y3 -- sí --> ERR1[mensaje visible]
-    Y3 -- no --> DONE[panel final: Reserva confirmada]
+    Y2 -- no --> DONE[panel final: Reserva confirmada]
     Y2 -- sí --> PAYC[payment_manager/ui.PaymentStep mesón]
     PAYC --> PAID[OnPaid → get_reservation]
-    PAID --> Y4{Y4: ¿CONFIRMED?}
+    PAID --> Y4{Y4: ¿tiene PaymentId?}
     Y4 -- sí --> DONE
     Y4 -- no --> WAIT[Pago registrado; confirmando… reintenta 3 veces]
     Y1 -- online --> PAYO[payment_manager/ui.PaymentStep online<br>ReturnTo = OnlineID → sale a Webpay]

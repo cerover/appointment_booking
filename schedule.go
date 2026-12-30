@@ -131,7 +131,7 @@ func (m *Module) availableRanges(d time.Unix, blocks []WorkCalendarBlock, except
 			if specialHours == nil {
 				specialHours = e
 			}
-		case ExcBlocked:
+		case ExcBlocked, ExcBlockedByDesk:
 			blockedExcs = append(blockedExcs, *e)
 		}
 	}
@@ -271,9 +271,9 @@ const (
 )
 
 // conflictedCandidate — las reservas que un recompute evalúa. Las terminales
-// (CANCELLED/COMPLETED/NO_SHOW/EXPIRED/RESCHEDULED) no cambian de estado nunca.
+// y las de un paciente que ya llegó no cambian por la agenda.
 func conflictedCandidate(r Reservation) bool {
-	return r.Status == StatusPending || r.Status == StatusConfirmed || r.Status == StatusConflicted
+	return r.Status == StatusBooked || r.Status == StatusConflicted
 }
 
 // checkReservation aplica la ÚNICA regla "¿este instante aún se puede

@@ -68,25 +68,14 @@ func (s *stepPaymentPanel) onlinePayButton() *Element {
 	})
 }
 
-// confirm confirma una reserva de mesón sin pago (Y3).
+// confirm termina una reserva de mesón sin pago (Y3): ya quedó guardada como reservada.
 func (s *stepPaymentPanel) confirm() {
 	s.errMsg.Set("")
-	s.busy.Set(true)
-	res := s.f.choice.reservation
-	rec := &ab.Reservation{Id: res.Id, Status: ab.StatusConfirmed}
-	s.f.caller.Call(operation(rec, model.Update),
-		&crud.UpdateArgs{IDs: []string{res.Id}, Fields: []string{ab.Reservation_.Status}, Record: rec}, nil, func(err error) {
-			s.busy.Set(false)
-			if err != nil { // Y3-sí
-				s.errMsg.Set(err.Error())
-				return
-			}
-			s.f.finish()
-		})
+	s.f.finish()
 }
 
 // paid corre cuando el gateway registró el pago de mesón: la reserva la
-// confirma la raíz de composición al recibir payment.paid (Y4).
+// marca pagada la raíz de composición al recibir payment.paid (Y4).
 func (s *stepPaymentPanel) paid(paymentID string) {
 	s.f.choice.paymentID = paymentID
 	s.checkConfirmed(1)
@@ -103,7 +92,7 @@ func (s *stepPaymentPanel) checkConfirmed(attempt int) {
 				s.errMsg.Set(err.Error())
 				return
 			}
-			if list[0].Status == ab.StatusConfirmed { // Y4-sí
+			if list[0].PaymentId != "" { // Y4-sí
 				s.f.finish()
 				return
 			}

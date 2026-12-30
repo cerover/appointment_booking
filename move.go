@@ -157,25 +157,13 @@ func (m *Module) applyMove(r *Repository, tx crud.Tx, actorId, targetStaff strin
 			return nil, nil, err
 		}
 		res.PriceSnapshot, res.CurrencySnapshot, res.PaymentId = orig.PriceSnapshot, orig.CurrencySnapshot, orig.PaymentId
-		if next := resumedStatus(orig); next != StatusPending {
-			res.Status = next
-		}
-		if err := tx.Create(&res); err != nil {
+		if err := r.createReservation(&res); err != nil {
 			return nil, nil, err
 		}
 		created = append(created, res)
 		originals = append(originals, *marked)
 	}
 	return created, originals, nil
-}
-
-// resumedStatus es el estado con que sigue la reserva movida: la confirmada sigue confirmada; la que estaba en
-// conflicto vuelve al estado que tenía antes de entrar en conflicto.
-func resumedStatus(orig Reservation) string {
-	if orig.Status == StatusConflicted {
-		return orig.StatusBeforeConflict
-	}
-	return orig.Status
 }
 
 func (m *Module) publishMoved(created, originals []Reservation) {

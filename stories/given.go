@@ -128,14 +128,14 @@ func ExpectNoDayButton(ses *apptest.Session, dateYYYYMMDD string) {
 }
 
 // BookSlot reserva una hora en el panel único de recepción para un paciente ya existente y deja recepción sin paciente, lista para el siguiente.
-func BookSlot(ses *apptest.Session, specialty, service, professional, dateYYYYMMDD, hourHHMM, patientRut, patientName string, pickPatient func(*apptest.Session, string, string), confirm bool) {
+func BookSlot(ses *apptest.Session, specialty, service, professional, dateYYYYMMDD, hourHHMM, patientRut, patientName string, pickPatient func(*apptest.Session, string, string), arrived bool) {
 	OpenBookingToSlots(ses, specialty, service, professional)
 	PickCalendarDate(ses, dateYYYYMMDD)
 	ses.Find(clsAsideSlotFree).WithText(hourHHMM).Click()
 	pickPatient(ses, patientRut, patientName)
 	Reservation(ses, patientName).ExpectVisible()
-	if confirm { // nace «Pendiente»: la condición se cambia solo desde el ⋮ de su fila (RECEPTION_DESK D5)
-		rowmenu.Drive(Reservation(ses, patientName)).Choose(textConfirmed())
+	if arrived { // solo para hoy: la llegada se marca desde el ⋮ de su fila
+		rowmenu.Drive(Reservation(ses, patientName)).Choose(textArrived())
 		ses.Find(undobar.NameUndoBar.Root()).ExpectVisible()
 		ses.Find(undobar.NameUndoBar.Root()).ExpectGone() // el cambio se guarda al vencer el plazo de «Deshacer» (6 s)
 	}

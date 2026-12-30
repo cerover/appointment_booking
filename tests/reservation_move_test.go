@@ -104,7 +104,7 @@ func TestMoveConfirm_CreatesTheNewOnesAndMarksTheOriginals(t *testing.T) {
 		}
 	}
 	n1 := e.reservation("n1")
-	if n1.Status != ab.StatusPending || n1.RescheduledFromId != "r1" || n1.ClientId != "c-r1" || n1.ReservationTime != int64(next)+9*3600 {
+	if n1.Status != ab.StatusBooked || n1.RescheduledFromId != "r1" || n1.ClientId != "c-r1" || n1.ReservationTime != int64(next)+9*3600 {
 		t.Errorf("n1 = %+v", n1)
 	}
 	if n1.PriceSnapshot != e.reservation("r1").PriceSnapshot {
@@ -130,8 +130,8 @@ func TestMoveConfirm_IsAllOrNothing(t *testing.T) {
 	if err == nil {
 		t.Fatal("a move with one slot outside the schedule must fail")
 	}
-	if got := e.reservation("r1").Status; got != ab.StatusPending {
-		t.Errorf("r1 status = %s, want it untouched (%s)", got, ab.StatusPending)
+	if got := e.reservation("r1").Status; got != ab.StatusBooked {
+		t.Errorf("r1 status = %s, want it untouched (%s)", got, ab.StatusBooked)
 	}
 	if n := len(e.reservations()); n != 2 {
 		t.Errorf("reservations = %d, want the original 2 (nothing created)", n)

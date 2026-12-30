@@ -30,7 +30,7 @@ func TestBlockCreate_ReleasesTheConflict(t *testing.T) {
 	}
 	e.must(e.do(op("work_calendar_block", model.Delete), &crud.DeleteArgs{IDs: []string{"b1"}}, nil))
 	e.must(e.create(&ab.WorkCalendarBlock{Id: "b2", StaffId: "s1", DayOfWeek: 1, StartMin: 480, EndMin: 1080}, &ab.WorkCalendarBlock{}))
-	if got := e.status("r1"); got != ab.StatusPending {
+	if got := e.status("r1"); got != ab.StatusBooked {
 		t.Fatalf("status = %s, want it restored to PENDING", got)
 	}
 }
@@ -47,7 +47,7 @@ func TestExceptionCreate_ConflictsAndDeleteReleases(t *testing.T) {
 		t.Fatalf("after the exception: %s, want CONFLICTED", got)
 	}
 	e.must(e.do(op("work_calendar_exception", model.Delete), &crud.DeleteArgs{IDs: []string{"x1"}}, nil))
-	if got := e.status("r1"); got != ab.StatusPending {
+	if got := e.status("r1"); got != ab.StatusBooked {
 		t.Fatalf("after removing it: %s, want PENDING", got)
 	}
 }

@@ -10,7 +10,7 @@ import (
 // updates it when that id already exists, so importing twice leaves the same row. It checks what CreateReservation
 // checks about the data — id, tenant, a known status and origin, the client, the professional and the service exist,
 // the configuration exists (active or not: a historical one may be inactive) — but none of the live rules: no free
-// slot, no PENDING start, no hold, no event, and no transaction of its own (the importer already runs inside one).
+// slot, no BOOKED start, no hold, no event, and no transaction of its own (the importer already runs inside one).
 //
 // Example: r, err := booking.ImportReservation(Reservation{Id: "1650000000000000000", TenantId: t, ClientId: p,
 //
@@ -24,7 +24,7 @@ func (m *Module) ImportReservation(r Reservation) (Reservation, error) {
 	}
 
 	switch r.Status {
-	case StatusConfirmed, StatusCancelled, StatusCompleted, StatusNoShow:
+	case StatusBooked, StatusCancelled, StatusCompleted, StatusNoShow:
 	default:
 		return Reservation{}, ErrImportStatus
 	}
@@ -93,7 +93,7 @@ var importedFields = []string{
 	Reservation_.ClientId, Reservation_.CreatorUserId, Reservation_.EmployeeServiceConfigId, Reservation_.StaffIdsnapshot,
 	Reservation_.ServiceIdsnapshot, Reservation_.DurationMinSnapshot, Reservation_.PriceSnapshot, Reservation_.CurrencySnapshot,
 	Reservation_.ReservationTime, Reservation_.Status, Reservation_.Origin, Reservation_.RescheduledFromId,
-	Reservation_.StatusBeforeConflict, Reservation_.PaymentId, Reservation_.HoldUntil, Reservation_.Notes, Reservation_.Overbooked,
+	Reservation_.PaymentId, Reservation_.HoldUntil, Reservation_.Notes, Reservation_.Overbooked,
 	Reservation_.UpdatedAt, Reservation_.UpdatedBy, Reservation_.Revision,
 }
 

@@ -55,6 +55,13 @@ func (fakeCatalogReader) ServiceCard(tenantId, serviceId string) (string, float6
 	}
 }
 
+// fakeUsers nombra a quien hizo cada cambio en la demo.
+type fakeUsers struct{}
+
+func (fakeUsers) StaffByUser(tenantID, userID string) (string, string, string, bool, error) {
+	return "demo-reception", "Carla Muñoz", "", true, nil
+}
+
 type demoPatient struct {
 	id, name, doc, phone, email string
 }
@@ -284,6 +291,7 @@ func Demo() (view.Demo, error) {
 		Staff:     fakeStaffReader{},
 		Catalog:   fakeCatalogReader{},
 		Patients:  patients,
+		Users:     fakeUsers{},
 		Hours:     fakeOpeningHours{},
 		Payments:  fakePaymentGateway{},
 	})

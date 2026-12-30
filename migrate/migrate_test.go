@@ -22,6 +22,8 @@ func TestMigrate_CreatesEveryTableInOrder(t *testing.T) {
 		appointmentbooking.WorkCalendarBlockModel.Name,
 		appointmentbooking.WorkCalendarExceptionModel.Name,
 		appointmentbooking.ReservationModel.Name,
+		appointmentbooking.ReservationChangeModel.Name,
+		appointmentbooking.PatientReplyModel.Name,
 		appointmentbooking.ReservationOverbookingModel.Name,
 		appointmentbooking.ReservationMoveModel.Name,
 		appointmentbooking.OnlineReservationModel.Name,

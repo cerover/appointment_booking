@@ -55,7 +55,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A[Create reservation] --> B[Status: PENDING]
+    A[Create reservation] --> B[Status: BOOKED]
     B --> C[ChangeReservationStatus<br/>Event: CANCEL]
     C --> D{Result}
     D --> E[Assert Status == CANCELLED]
@@ -64,11 +64,11 @@ flowchart TD
 
 ---
 
-## UC-06: ChangeReservationStatus_Complete_FromConfirmed
+## UC-06: ChangeReservationStatus_Complete_FromWaiting
 
 ```mermaid
 flowchart TD
-    A[Create reservation] --> B[Confirm: Status CONFIRMED]
+    A[Create reservation] --> B[Arrive: Status WAITING]
     B --> C[ChangeReservationStatus<br/>Event: COMPLETE]
     C --> D{Result}
     D --> E[Assert Status == COMPLETED]
@@ -81,10 +81,10 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A[Create reservation at slot A] --> B[original.Status = PENDING]
+    A[Create reservation at slot A] --> B[original.Status = BOOKED]
     B --> C[Call CreateReservation<br/>RescheduledFromID: original.ID<br/>Slot: B]
     C --> D{Result}
-    D --> E[newReservation.Status == PENDING]
+    D --> E[newReservation.Status == BOOKED]
     D --> F[newReservation.RescheduledFromID == original.ID]
     D --> G[original.Status == RESCHEDULED]
     D --> H[EventReservationCreated published]
@@ -211,13 +211,13 @@ flowchart TD
 
 ---
 
-## UC-18: ChangeReservationStatus_ConfirmWithPaymentID
+## UC-18: MarkReservationPaid_KeepsStatus
 
 ```mermaid
 flowchart TD
-    A[Create Pending Reservation] --> B[Call ChangeReservationStatus<br/>Event: CONFIRM<br/>PaymentID: pay_abc]
+    A[Create reservation: BOOKED] --> B[MarkReservationPaid pay_abc]
     B --> C{Result}
-    C --> D[Assert Status == CONFIRMED]
+    C --> D[Assert Status == BOOKED]
     C --> E[Assert res.PaymentID == pay_abc]
 ```
 
@@ -234,13 +234,13 @@ flowchart TD
 
 ---
 
-## UC-20: ExpirePendingReservations_NothingToExpire
+## UC-20: CloseElapsedReservations_NothingToExpire
 
 ```mermaid
 flowchart TD
-    A[Create Reservation for Friday] --> B[Call ExpirePendingReservations<br/>with Thursday timestamp]
+    A[Create Reservation for Friday] --> B[Call CloseElapsedReservations<br/>with Thursday timestamp]
     B --> C{Result}
     C --> D[Assert count == 0]
-    C --> E[Assert Reservation remains PENDING]
+    C --> E[Assert Reservation remains BOOKED]
 ```
 ```

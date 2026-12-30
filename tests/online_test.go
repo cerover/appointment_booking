@@ -49,7 +49,7 @@ func TestOnline_HoldThenProcess(t *testing.T) {
 		t.Fatalf("queue.done = %v, want one id", e.queue.done)
 	}
 	held := e.reservation(row.ReservationId)
-	if held.Status != ab.StatusPending || held.Origin != ab.OriginOnline || held.HoldUntil == 0 {
+	if held.Status != ab.StatusBooked || held.Origin != ab.OriginOnline || held.HoldUntil == 0 {
 		t.Fatalf("held reservation = %s %s hold %d", held.Status, held.Origin, held.HoldUntil)
 	}
 	if held.ClientId != row.PatientId {
@@ -84,7 +84,7 @@ func TestOnline_PaymentFailureKeepsHold(t *testing.T) {
 	if row.Status != ab.OnlinePending {
 		t.Fatalf("status = %q, want pending", row.Status)
 	}
-	if got := e.reservation(row.ReservationId).Status; got != ab.StatusPending {
+	if got := e.reservation(row.ReservationId).Status; got != ab.StatusBooked {
 		t.Fatalf("held reservation = %s", got)
 	}
 	if _, err := e.book("r2", 540); err == nil {

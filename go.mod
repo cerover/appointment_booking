@@ -3,37 +3,38 @@ module github.com/cerover/appointment_booking
 go 1.27.4
 
 require (
-	webtyp.com/components v0.9.1
+	webtyp.com/components v0.9.2
 	webtyp.com/crud v0.1.1
 	webtyp.com/crypto v0.0.34
-	webtyp.com/css v0.4.53
+	webtyp.com/css v0.4.54
 	webtyp.com/dbsync v0.3.136
 	webtyp.com/ddl v0.0.70
 	webtyp.com/document v0.0.8
-	webtyp.com/dom v0.13.48
+	webtyp.com/dom v0.13.49
 	webtyp.com/events v0.1.25
 	webtyp.com/fmt v1.0.6
-	webtyp.com/form v0.4.108
-	webtyp.com/html v0.0.43
+	webtyp.com/form v0.4.109
+	webtyp.com/html v0.0.44
 	webtyp.com/icons v0.0.69
 	webtyp.com/input v0.2.25
 	webtyp.com/js v0.1.15
 	webtyp.com/lang v0.1.30
-	webtyp.com/layout v0.4.1
+	webtyp.com/layout v0.4.2
 	webtyp.com/markdowntext v0.1.0
-	webtyp.com/model v0.3.0
+	webtyp.com/model v0.3.1
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/orm v0.12.88
 	webtyp.com/printhtml v0.0.9
-	webtyp.com/publicsite v0.1.1
+	webtyp.com/publicsite v0.1.2
 	webtyp.com/router v0.5.32
+	webtyp.com/schedule v0.0.5
 	webtyp.com/storage v0.2.18
 	webtyp.com/svg v0.3.56
-	webtyp.com/time v0.6.10
+	webtyp.com/time v0.7.0
 	webtyp.com/unixid v0.3.9
-	webtyp.com/view v0.7.1
-	webtyp.com/widget v0.6.61
-	webtyp.com/widgetstyle v0.0.17
+	webtyp.com/view v0.7.2
+	webtyp.com/widget v0.6.62
+	webtyp.com/widgetstyle v0.0.18
 )
 
 require (
@@ -43,7 +44,7 @@ require (
 	webtyp.com/buildassets v0.0.1 // indirect
 	webtyp.com/calendar v0.1.1 // indirect
 	webtyp.com/changelog v0.2.86 // indirect
-	webtyp.com/color v0.1.27 // indirect
+	webtyp.com/color v0.1.28 // indirect
 	webtyp.com/context v0.0.25 // indirect
 	webtyp.com/country v0.0.10 // indirect
 	webtyp.com/definitioncheck v0.0.22 // indirect

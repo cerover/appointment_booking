@@ -14,7 +14,7 @@ func (p *ReservationOverbooking) Create(a crud.CurrentUser, tx crud.Tx, m *Modul
 	if err := m.prepareReservation(r, &res, true, true); err != nil {
 		return crud.RuleAnswer{}, err
 	}
-	if err := tx.Create(&res); err != nil {
+	if err := r.createReservation(&res); err != nil {
 		return crud.RuleAnswer{}, err
 	}
 	p.ReservationId = res.Id

@@ -44,6 +44,21 @@ func (p *DeskReservation) Read(a crud.CurrentUser, filter *DeskReservation, args
 			rows[j], rows[j-1] = rows[j-1], rows[j]
 		}
 	}
+	ids := make([]any, 0, len(rows))
+	for _, r := range rows {
+		ids = append(ids, r.Id)
+	}
+	var changes []ReservationChange
+	var replies []PatientReply
+	if len(ids) > 0 {
+		repo := m.repoOn(m.store)
+		if changes, err = repo.changes(storage.In(ReservationChange_.ReservationId, ids)); err != nil {
+			return nil, err
+		}
+		if replies, err = repo.replies(storage.In(PatientReply_.ReservationId, ids)); err != nil {
+			return nil, err
+		}
+	}
 	list := DeskReservationList{}
 	for _, r := range rows {
 		item := &DeskReservation{
@@ -63,6 +78,25 @@ func (p *DeskReservation) Read(a crud.CurrentUser, filter *DeskReservation, args
 			Price:           r.PriceSnapshot,
 			Currency:        r.CurrencySnapshot,
 			Notes:           r.Notes,
+		}
+		var since time.Nano
+		for _, c := range changes {
+			if c.ReservationId == r.Id && c.Status == r.Status && c.ChangedAt > since {
+				since = c.ChangedAt
+			}
+		}
+		if since > 0 {
+			item.StatusSince = int64(since.Unix())
+		}
+		var last time.Nano
+		for _, p := range replies {
+			if p.ReservationId != r.Id {
+				continue
+			}
+			item.ReplyCount++
+			if p.RepliedAt >= last {
+				last, item.LastReply = p.RepliedAt, p.Reply
+			}
 		}
 		if name, doc, phone, email, ok, err := m.patients.GetPatient(m.tenantID, r.ClientId); err == nil && ok {
 			item.PatientName = name

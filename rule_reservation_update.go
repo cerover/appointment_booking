@@ -23,6 +23,11 @@ func (next *Reservation) Update(a crud.CurrentUser, tx crud.Tx, old *Reservation
 			return crud.RuleAnswer{}, &model.FieldError{Field: Reservation_.Status, Err: ErrInvalidTransition}
 		}
 	}
+	if changesStatus {
+		if err := m.repoOn(tx).logChange(old.Id, next.Status, a.UserID); err != nil {
+			return crud.RuleAnswer{}, err
+		}
+	}
 	next.UpdatedBy = a.UserID
 	if err := tx.UpdateFields(next, old.Id, []string{Reservation_.UpdatedBy}); err != nil {
 		return crud.RuleAnswer{}, err

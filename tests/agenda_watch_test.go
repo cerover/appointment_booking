@@ -52,7 +52,7 @@ func TestWatchStaffAgenda_ReportsCreateAndStatusChange(t *testing.T) {
 		t.Fatalf("after create: %v, want s1", got)
 	}
 	before := len(seen.waitFor(1))
-	rec := &ab.Reservation{Id: "r1", Status: ab.StatusConfirmed}
+	rec := &ab.Reservation{Id: "r1", Status: ab.StatusWaiting}
 	if err := e.do(op("reservation", model.Update), &crud.UpdateArgs{IDs: []string{"r1"}, Fields: []string{ab.Reservation_.Status}, Record: rec}, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestActiveByStaff_StatusesWithoutCancelled(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(ids) != 1 || ids[0] != "r1" || statuses[0] != ab.StatusPending {
+	if len(ids) != 1 || ids[0] != "r1" || statuses[0] != ab.StatusBooked {
 		t.Fatalf("ids=%v statuses=%v, want [r1] [PENDING]", ids, statuses)
 	}
 }

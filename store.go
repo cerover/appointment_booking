@@ -17,6 +17,12 @@ func (m *Module) StoreWorkCalendarException() crud.Store { return m.store }
 // StoreReservation is the tenant-sealed store of reservation.
 func (m *Module) StoreReservation() crud.Store { return m.store }
 
+// StoreReservationChange is the tenant-sealed store of reservation_change.
+func (m *Module) StoreReservationChange() crud.Store { return m.store }
+
+// StorePatientReply is the tenant-sealed store of patient_reply.
+func (m *Module) StorePatientReply() crud.Store { return m.store }
+
 // StoreReservationOverbooking is the tenant-sealed store of reservation_overbooking.
 func (m *Module) StoreReservationOverbooking() crud.Store { return m.store }
 

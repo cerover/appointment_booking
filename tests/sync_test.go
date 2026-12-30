@@ -26,9 +26,9 @@ func TestSync_ReservationsAreTodaysOfTheProfessional(t *testing.T) {
 	db := orm.New(mem.New())
 	now := time.NowUnix()
 	for _, r := range []*ab.Reservation{
-		{Id: "today", TenantId: "t1", StaffIdsnapshot: "doc1", ClientId: "p1", ReservationTime: int64(now), Status: ab.StatusConfirmed},
-		{Id: "yesterday", TenantId: "t1", StaffIdsnapshot: "doc1", ClientId: "p2", ReservationTime: int64(now - time.Day), Status: ab.StatusConfirmed},
-		{Id: "other", TenantId: "t1", StaffIdsnapshot: "doc2", ClientId: "p3", ReservationTime: int64(now), Status: ab.StatusConfirmed},
+		{Id: "today", TenantId: "t1", StaffIdsnapshot: "doc1", ClientId: "p1", ReservationTime: int64(now), Status: ab.StatusBooked},
+		{Id: "yesterday", TenantId: "t1", StaffIdsnapshot: "doc1", ClientId: "p2", ReservationTime: int64(now - time.Day), Status: ab.StatusBooked},
+		{Id: "other", TenantId: "t1", StaffIdsnapshot: "doc2", ClientId: "p3", ReservationTime: int64(now), Status: ab.StatusBooked},
 	} {
 		if err := db.Create(r); err != nil {
 			t.Fatal(err)

@@ -7,6 +7,7 @@ import (
 	"webtyp.com/components/crudfooter"
 	"webtyp.com/components/listselect"
 	"webtyp.com/components/mediaviewer"
+	"webtyp.com/components/modaldialog"
 	"webtyp.com/components/rowmenu"
 	"webtyp.com/components/selectsearch"
 	"webtyp.com/components/tapinfotip"
@@ -81,6 +82,7 @@ const (
 	PartAsideTagWarn       = widget.Part("tag-warn")
 	PartAsideTagDanger     = widget.Part("tag-danger")
 	PartAsideTagDone       = widget.Part("tag-done")
+	PartAsideChange        = widget.Part("change")
 	PartAsideHistBar       = widget.Part("hist-bar")
 	PartAsideHistList      = widget.Part("hist-list")
 	PartAsideHistRow       = widget.Part("hist-row")
@@ -137,6 +139,7 @@ var (
 	clsAsideTagWarn       = NameDeskAside.Class(PartAsideTagWarn)
 	clsAsideTagDanger     = NameDeskAside.Class(PartAsideTagDanger)
 	clsAsideTagDone       = NameDeskAside.Class(PartAsideTagDone)
+	clsAsideChange        = NameDeskAside.Class(PartAsideChange)
 	clsAsideHistBar       = NameDeskAside.Class(PartAsideHistBar)
 	clsAsideHistList      = NameDeskAside.Class(PartAsideHistList)
 	clsAsideHistRow       = NameDeskAside.Class(PartAsideHistRow)
@@ -154,7 +157,19 @@ const (
 	TextAllStaff            lang.Text = "All professionals…"
 	textDeskNewPatient      lang.Text = "+ New"
 	textDeskEditPatient     lang.Text = "Edit"
-	textDeskCondition       lang.Text = "Condition"
+	textDeskPatient         lang.Text = "Patient"
+	textDeskCalled          lang.Text = "Called by phone"
+	textDeskArrived         lang.Text = "Arrived"
+	textDeskComing          lang.Text = "Coming"
+	textDeskNoAnswer        lang.Text = "No answer"
+	textDeskNotComing       lang.Text = "Not coming"
+	textDeskNotConfirmed    lang.Text = "Not confirmed"
+	textDeskNotArrived      lang.Text = "Not arrived"
+	textDeskChanges         lang.Text = "Changes of this reservation"
+	textDeskAutomatic       lang.Text = "Automatic"
+	textByPhone             lang.Text = "by phone"
+	textByWhatsApp          lang.Text = "by WhatsApp"
+	textByEmail             lang.Text = "by email"
 	textDeskSave            lang.Text = "Save reservation"
 	textDeskSaveChanges     lang.Text = "Save changes"
 	textDeskSaved           lang.Text = "Reservation saved"
@@ -227,12 +242,18 @@ type DeskView struct {
 	patientEmail  string
 
 	// Señales reactivas
-	histPopover  *anchorpopover.AnchorPopover
-	condition    *SignalString
+	histPopover *anchorpopover.AnchorPopover
+	condition   *SignalString
+	tick        *SignalString // cambia cada minuto: redibuja «En espera · 12 min»
+	ticking     bool
+
+	changes      *SignalNodes // las líneas de «Cambios de esta cita»
+	changesPanel *modaldialog.ModalDialog
 	busy         *SignalBool
 	showOpenForm *SignalBool
 	histCount    *SignalString
 	move         deskMove
+	block        deskBlock // horas que recepción se guarda
 	slotsHead    *SignalString
 	selectedSlot *SignalString
 	noteInput    *Element      // el campo de observación abierto, para llevarle el cursor
@@ -301,7 +322,8 @@ func NewDeskView(caller router.Caller, zone time.Zone, ids model.IDGenerator, st
 		ids:          ids,
 		steps:        steps,
 		notices:      notices,
-		condition:    NewString(ab.StatusPending),
+		condition:    NewString(ab.StatusBooked),
+		tick:         NewString(""),
 		busy:         NewBool(false),
 		showOpenForm: NewBool(false),
 		histCount:    NewString("0"),
@@ -322,6 +344,7 @@ func NewDeskView(caller router.Caller, zone time.Zone, ids model.IDGenerator, st
 		voucher:      voucher,
 	}
 	v.initMove()
+	v.initBlock()
 	v.aside = &DeskAside{desk: v}
 	v.svcPicker = &selectsearch.SelectSearch{
 		Placeholder: TextAllServices,
@@ -348,6 +371,20 @@ func NewDeskView(caller router.Caller, zone time.Zone, ids model.IDGenerator, st
 	v.proPicker.Init(nil)
 
 	if notices != nil {
+		if topic := crud.EntityChangedTopic((&ab.PatientReply{}).ModelName()); topic != "" {
+			notices.Subscribe(topic, func(events.Event) { // otra recepción llamó a un paciente
+				if v.active {
+					v.reloadDayReservations()
+				}
+			})
+		}
+		if topic := crud.EntityChangedTopic((&ab.WorkCalendarException{}).ModelName()); topic != "" {
+			notices.Subscribe(topic, func(events.Event) { // otra recepción bloqueó o liberó una hora
+				if v.active {
+					v.reloadAgenda()
+				}
+			})
+		}
 		if topic := crud.EntityChangedTopic((&ab.Reservation{}).ModelName()); topic != "" {
 			notices.Subscribe(topic, func(events.Event) {
 				if v.active {
@@ -378,9 +415,21 @@ func (v *DeskView) Activate() {
 	if v.selectedDay == "" {
 		v.selectedDay = v.zone.Date(time.NowUnix())
 	}
+	if !v.ticking {
+		v.ticking = true
+		v.everyMinute()
+	}
 	v.loadOffers()
 	v.rebuildPatientBar()
 	v.renderVoucher()
+}
+
+// everyMinute hace avanzar los minutos de espera de las filas sin volver a pedir la agenda.
+func (v *DeskView) everyMinute() {
+	AfterFunc(minuteMillis, func() {
+		v.tick.Set(time.FormatCompact(time.NowUnix()))
+		v.everyMinute()
+	})
 }
 
 // Render construye el panel único v3: dos tarjetas separadas visualmente —
@@ -474,6 +523,9 @@ func (a *DeskAside) Render() *Element {
 	v.specChips = NewNodes()
 	v.calSlot = NewNodes()
 	v.slotsList = NewNodes()
+	v.changes = NewNodes()
+	v.changesPanel = &modaldialog.ModalDialog{Title: textDeskChanges, Content: Div().BindChildren(v.changes)}
+	v.changesPanel.Init(nil)
 
 	filters := Div().Set(clsAsideFilters.AsAttr()).Child(
 		Div().Set(clsAsideFilterTop.AsAttr()).Child(
@@ -492,7 +544,7 @@ func (a *DeskAside) Render() *Element {
 	v.syncFooter()
 
 	return Div().Set(clsAsideRoot.AsAttr()).
-		BindStateFunc(widget.Open, func() bool { return v.move.mode.On().Get() }).
+		BindStateFunc(widget.Open, func() bool { return v.move.mode.On().Get() || v.blocking() }).
 		Child(
 			Div().Set(clsAsideAgenda.AsAttr()).Child(
 				Div().Set(clsAsideSlotsCol.AsAttr()).Child(
@@ -503,15 +555,20 @@ func (a *DeskAside) Render() *Element {
 					Show(v.move.header, func() *Element {
 						return listselect.HeaderWithLead(&v.move.mode, v.shownIDs, NameDeskAside, v.infoButton())
 					}),
+					Show(v.block.mode.On(), func() *Element {
+						return listselect.Header(&v.block.mode, v.freeSlotKeys, NameDeskAside)
+					}),
 					Div().Set(clsAsideSlotsList.AsAttr()).BindChildren(v.slotsList),
 					v.undoBar.Render(),
 					Show(v.move.footerOn, v.footer),
+					Show(v.block.mode.On(), v.blockBar),
 				),
 				Div().Set(clsAsideCalendar.AsAttr()).Child(
 					filters,
 					Div().BindChildren(v.calSlot),
 				),
 			),
+			v.changesPanel.Render(),
 		)
 }
 
@@ -997,6 +1054,7 @@ func (v *DeskView) reloadAgenda() {
 	seq := v.loadSeq
 	v.slots = nil
 	v.reloadDayReservations()
+	v.reloadBlocked()
 
 	// Con servicio y profesional, las horas de esa prestación; con solo el profesional, las de todos sus servicios (D4).
 	serviceID, staffID := "", v.staffID
@@ -1070,7 +1128,9 @@ func (v *DeskView) rebuildCalendar(occ []calendarslider.OccupationDay) {
 					return
 				}
 				v.selectedDay = day
+				v.block.mode.Clear() // las marcas eran horas del día anterior
 				v.reloadDayReservations()
+				v.reloadBlocked()
 				v.rebuildDayView()
 			},
 		})
@@ -1135,7 +1195,13 @@ func (v *DeskView) rebuildDayView() {
 	for _, r := range v.dayRes {
 		res := r
 		if v.undo.has(res.Id) {
-			res.Status = v.undo.status // se ve el cambio al instante; se guarda al pasar el plazo de «Deshacer»
+			// se ve el cambio al instante; se guarda al pasar el plazo de «Deshacer»
+			if v.undo.status != "" {
+				res.Status = v.undo.status
+			}
+			if v.undo.reply != "" {
+				res.LastReply = v.undo.reply
+			}
 		}
 		if removedWithoutNote(res) || res.Status == ab.StatusRescheduled {
 			// una reserva quitada sin motivo, o la original de una que se movió (la nueva está en su día y hora), no
@@ -1145,13 +1211,13 @@ func (v *DeskView) rebuildDayView() {
 		entries = append(entries, timelineRow{ts: res.ReservationTime, el: v.buildBookedSlotRow(res)})
 	}
 	if hasOffer {
-		dayFrom, dayTo, dayErr := v.zone.Day(v.selectedDay)
-		for _, sl := range v.slots {
-			if sl.Taken || dayErr != nil || sl.StartUtc < dayFrom || sl.StartUtc >= dayTo {
-				continue
-			}
-			slot := sl
+		for _, slot := range v.dayFreeSlots() {
 			entries = append(entries, timelineRow{ts: int64(slot.StartUtc), el: v.buildFreeSlotRow(slot, offer)})
+		}
+	}
+	for _, x := range v.block.rows {
+		if start, err := v.zone.At(v.selectedDay, int(x.StartTime)); err == nil {
+			entries = append(entries, timelineRow{ts: int64(start), el: v.buildBlockedRow(x, start)})
 		}
 	}
 	for i := 1; i < len(entries); i++ {
@@ -1173,11 +1239,12 @@ func (v *DeskView) rebuildDayView() {
 	v.slotsList.Set(rows)
 }
 
+// minuteMillis es cada cuánto se redibujan los minutos de espera.
+const minuteMillis = 60000
+
 func statusTagClass(status string) widget.Class {
 	switch status {
-	case ab.StatusConfirmed:
-		return clsAsideTagOk
-	case ab.StatusPending:
+	case ab.StatusWaiting:
 		return clsAsideTagWarn
 	case ab.StatusNoShow, ab.StatusCancelled:
 		return clsAsideTagDanger
@@ -1186,6 +1253,108 @@ func statusTagClass(status string) widget.Class {
 	default:
 		return clsAsideTag
 	}
+}
+
+// isLaterDay dice si la reserva es de un día que todavía no llega: ahí importa si el paciente viene, no dónde está.
+func (v *DeskView) isLaterDay(r ab.DeskReservation) bool {
+	return v.zone.Date(time.Unix(r.ReservationTime)) > v.zone.Date(time.NowUnix())
+}
+
+// rowStatus es la única palabra de la fila: la de la pregunta que importa ese día.
+func (v *DeskView) rowStatus(r ab.DeskReservation) (widget.Class, lang.Text) {
+	if r.Status != ab.StatusBooked {
+		return statusTagClass(r.Status), statusText(r.Status)
+	}
+	if !v.isLaterDay(r) {
+		return clsAsideTag, textDeskNotArrived
+	}
+	switch r.LastReply {
+	case ab.ReplyComing:
+		return clsAsideTagOk, textDeskComing
+	case ab.ReplyNoAnswer:
+		return clsAsideTagWarn, textDeskNoAnswer
+	}
+	return clsAsideTag, textDeskNotConfirmed
+}
+
+// statusTag es el estado de la fila: al tocarlo se abren los cambios de la cita (quién y a qué hora).
+func (v *DeskView) statusTag(r ab.DeskReservation) *Element {
+	class, label := v.rowStatus(r)
+	word := lang.Translate(label).String()
+	trigger := Button().Attr("type", "button").Set(class.AsAttr())
+	if r.Status == ab.StatusWaiting && r.StatusSince > 0 {
+		since := time.Unix(r.StatusSince)
+		trigger.BindText(DeriveString(func() string {
+			v.tick.Get()
+			return word + " · " + time.ElapsedText(since) + " ▾"
+		}))
+	} else {
+		trigger.Text(word + " ▾")
+	}
+	trigger.Attr("aria-haspopup", "dialog").OnClick(func(Event) { v.openChanges(r.Id) })
+	// Tocar el estado no abre la reserva.
+	return Div().OnClick(func(e Event) { e.StopPropagation() }).Child(trigger)
+}
+
+// openChanges abre el panel con los cambios de una cita. Es uno solo, fuera de la lista: la etiqueta vive en el borde de
+// la fila, donde un panel colgado de ella queda angosto y tapado por la fila de abajo.
+func (v *DeskView) openChanges(id string) {
+	v.changes.Set(nil)
+	v.loadChanges(id, v.changes)
+	v.changesPanel.Open()
+}
+
+func (v *DeskView) loadChanges(id string, into *SignalNodes) {
+	list := ab.ReservationHistoryList{}
+	readFiltered(v.caller, &ab.ReservationHistory{}, &ab.ReservationHistory{ReservationId: id}, &list, func(err error) {
+		if err != nil {
+			v.notifyErr(err)
+			return
+		}
+		nodes := make([]*Element, 0, len(list))
+		for _, c := range list {
+			nodes = append(nodes, v.changeRow(*c))
+		}
+		into.Set(nodes)
+	})
+}
+
+func (v *DeskView) changeRow(c ab.ReservationHistory) *Element {
+	at := c.ChangedAt.Unix()
+	what := lang.Translate(historyText(c)).String()
+	switch c.Channel {
+	case ab.ByPhone:
+		what += " · " + lang.Translate(textByPhone).String()
+	case ab.ByWhatsApp:
+		what += " · " + lang.Translate(textByWhatsApp).String()
+	case ab.ByEmail:
+		what += " · " + lang.Translate(textByEmail).String()
+	}
+	who := input.FormatName(c.ByName)
+	if c.Automatic {
+		who = lang.Translate(textDeskAutomatic).String()
+	}
+	return Div().Set(clsAsideChange.AsAttr()).Key(c.Id).Child(
+		Span().Set(clsAsideSlotMeta.AsAttr()).Text(v.zone.DayText(at)+" "+formatClock(v.zone.Clock(at), v.steps.Use12HourClock)),
+		Strong().Text(what),
+		Span().Set(clsAsideSlotMeta.AsAttr()).Text(who),
+	)
+}
+
+// historyText es lo que pasó en una línea de los cambios: una respuesta del paciente o el estado en que quedó.
+func historyText(c ab.ReservationHistory) lang.Text {
+	switch c.Reply {
+	case ab.ReplyComing:
+		return textDeskComing
+	case ab.ReplyNoAnswer:
+		return textDeskNoAnswer
+	case ab.ReplyNotComing:
+		return textDeskNotComing
+	}
+	if c.Status == ab.StatusWaiting {
+		return textDeskArrived
+	}
+	return statusText(c.Status)
 }
 
 func (v *DeskView) buildBookedSlotRow(r ab.DeskReservation) *Element {
@@ -1199,7 +1368,7 @@ func (v *DeskView) buildBookedSlotRow(r ab.DeskReservation) *Element {
 	if r.Overbooked {
 		tags.Child(Span().Set(clsAsideTagWarn.AsAttr()).Text(lang.Translate(textDeskOverbookedTag).String()))
 	}
-	tags.Child(Span().Set(statusTagClass(r.Status).AsAttr()).Text(reservationStatusLabel(r.Status)))
+	tags.Child(v.statusTag(r))
 
 	// Sin RUT: está en el comprobante y en la cabecera del paciente.
 	meta := r.ServiceName
@@ -1213,7 +1382,11 @@ func (v *DeskView) buildBookedSlotRow(r ab.DeskReservation) *Element {
 	selKey := "res:" + r.Id
 	movable := movableStatus(r.Status)
 	// Abrir la reserva (o marcarla, si el modo «varias» está activo): lo mismo toque el nombre o la observación.
+	blocking := v.blocking() // marcando horas libres para bloquear: una reserva no se abre ni se marca
 	open := func() {
+		if blocking {
+			return
+		}
 		if !v.move.mode.On().Get() {
 			v.selectExistingReservation(r)
 		} else if movable && v.move.stage == moveIdle && !v.move.single {
@@ -1229,7 +1402,7 @@ func (v *DeskView) buildBookedSlotRow(r ab.DeskReservation) *Element {
 				Span().Set(clsAsideSlotMeta.AsAttr()).Text(meta),
 			),
 		)
-	selecting := DeriveBool(func() bool { return !v.move.mode.On().Get() })
+	selecting := DeriveBool(func() bool { return !v.move.mode.On().Get() && !v.blocking() })
 	// En el modo «varias» la casilla ocupa el lugar del ⋮: el menú se oculta mientras se marca.
 	main := Div().Set(clsAsideSlotMain.AsAttr()).Child(hit)
 	// La hora va sola, centrada en la altura de la tarjeta; el texto y la observación empiezan en la misma columna.
@@ -1253,13 +1426,13 @@ func (v *DeskView) buildBookedSlotRow(r ab.DeskReservation) *Element {
 	)
 	// Un clic en cualquier parte de la tarjeta (menos el ⋮) abre la reserva, o la marca en el modo «varias».
 	row := Div().Set(clsAsideSlotRow.AsAttr()).OnClick(func(Event) { open() }).
-		Key("res:"+r.Id+":"+r.Status+":"+r.Notes+":"+fmt.Convert(v.move.single).String()). // al mover una sola, las demás se dibujan sin casilla
+		Key("res:"+r.Id+":"+r.Status+":"+r.LastReply+":"+fmt.Convert(r.ReplyCount).String()+":"+r.Notes+":"+fmt.Convert(v.move.single).String()+":"+fmt.Convert(blocking).String()). // al mover una sola o bloquear horas, las demás se dibujan sin casilla
 		Child(timeCol, Div().Set(clsAsideSlotCard.AsAttr()).Child(main, noteRow), menu, tags)
 	// Sin casilla: no se puede pasar a otro día (o se está moviendo otra sola); en el modo se ve atenuada para que se
 	// entienda por qué.
-	if !movable || (v.move.single && !v.move.mode.IsChecked(r.Id)) {
+	if blocking || !movable || (v.move.single && !v.move.mode.IsChecked(r.Id)) {
 		row.BindStateFunc(widget.Selected, func() bool { return v.selectedSlot.Get() == selKey })
-		return row.BindStateFunc(widget.Receded, func() bool { return v.move.mode.On().Get() })
+		return row.BindStateFunc(widget.Receded, func() bool { return v.move.mode.On().Get() || v.blocking() })
 	}
 	// La casilla del modo «cambiar de día»: la misma pieza (listselect) que usa la lista de servicios.
 	check := listselect.RowOf(&v.move.mode, r.Id, NameDeskAside)
@@ -1351,43 +1524,48 @@ func (v *DeskView) reservationMenu(r ab.DeskReservation) *rowmenu.RowMenu {
 	if _, err := ab.Transition(r.Status, ab.EventCancel); err == nil {
 		m.Delete = func() { v.cancelOne(r.Id) }
 	}
-	if opts := statusOptions(r.Status); len(opts) > 1 {
-		m.Choice = &rowmenu.Choice{
-			Title:   textDeskCondition,
-			Options: opts,
-			Current: func() string { return r.Status },
-			Pick:    func(key string) { v.setStatusOf(r.Id, key) },
-		}
-	}
+	m.Choice = v.rowChoice(r)
 	if movableStatus(r.Status) {
 		m.Select = func() { v.startMode(crudfooter.ModeEdit, []string{r.Id}) }
 	}
 	return m
 }
 
-// statusOptions son los estados a los que esta reserva puede pasar con un clic más el actual (marcado). Solo los que la
-// máquina de estados permite: un estado que el servidor rechazaría no se ofrece.
-func statusOptions(current string) []rowmenu.ChoiceOption {
-	type step struct{ status, event string }
-	steps := []step{{ab.StatusConfirmed, ab.EventConfirm}, {ab.StatusCompleted, ab.EventComplete}, {ab.StatusNoShow, ab.EventNoShow}}
-	opts := []rowmenu.ChoiceOption{{Key: current, Label: statusText(current)}}
-	for _, st := range steps {
-		if st.status == current {
-			continue
+// rowChoice es lo que se marca en 2 clics según el día: antes, lo que contestó al llamarlo; el mismo día, que llegó.
+// Atendiendo y Atendida no se ofrecen: los pone la ficha del profesional.
+func (v *DeskView) rowChoice(r ab.DeskReservation) *rowmenu.Choice {
+	later := v.isLaterDay(r)
+	switch {
+	case later && (r.Status == ab.StatusBooked || r.Status == ab.StatusConflicted):
+		return &rowmenu.Choice{
+			Title: textDeskCalled,
+			Options: []rowmenu.ChoiceOption{
+				{Key: ab.ReplyComing, Label: textDeskComing},
+				{Key: ab.ReplyNoAnswer, Label: textDeskNoAnswer},
+				{Key: ab.ReplyNotComing, Label: textDeskNotComing},
+			},
+			Current: func() string { return r.LastReply },
+			Pick:    func(key string) { v.replyOf(r.Id, key) },
 		}
-		if next, err := ab.Transition(current, st.event); err == nil && next == st.status {
-			opts = append(opts, rowmenu.ChoiceOption{Key: st.status, Label: statusText(st.status)})
+	case !later && (r.Status == ab.StatusBooked || r.Status == ab.StatusNoShow):
+		return &rowmenu.Choice{
+			Title:   textDeskPatient,
+			Options: []rowmenu.ChoiceOption{{Key: ab.StatusWaiting, Label: textDeskArrived}},
+			Current: func() string { return r.Status },
+			Pick:    func(key string) { v.setStatusOf(r.Id, key) },
 		}
 	}
-	return opts
+	return nil
 }
 
 func statusText(status string) lang.Text {
 	switch status {
-	case ab.StatusPending:
-		return textResStatusPending
-	case ab.StatusConfirmed:
-		return textResStatusConfirmed
+	case ab.StatusBooked:
+		return textResStatusBooked
+	case ab.StatusWaiting:
+		return textResStatusWaiting
+	case ab.StatusInCare:
+		return textResStatusInCare
 	case ab.StatusCompleted:
 		return textResStatusCompleted
 	case ab.StatusNoShow:
@@ -1413,7 +1591,8 @@ func removedWithoutNote(r ab.DeskReservation) bool {
 // envía al vencer, porque la máquina de estados no devuelve una reserva anulada o atendida a su estado anterior.
 type pendingChange struct {
 	ids    []string
-	status string
+	status string // el estado que se verá
+	reply  string // con respuesta se guarda un patient_reply y el estado lo decide el servidor
 }
 
 func (c pendingChange) has(id string) bool {
@@ -1427,17 +1606,25 @@ func (c pendingChange) has(id string) bool {
 
 // setStatusOf cambia la condición de una reserva con un clic: se ve ya, se guarda sola, y «Deshacer» la devuelve.
 func (v *DeskView) setStatusOf(id, status string) {
-	v.queueChange([]string{id}, status, textUndoChanged)
+	v.queueChange(pendingChange{ids: []string{id}, status: status}, textUndoChanged)
+}
+
+// replyOf anota lo que contestó el paciente al llamarlo; «No viene» anula la hora, con «Deshacer» unos segundos.
+func (v *DeskView) replyOf(id, reply string) {
+	c := pendingChange{ids: []string{id}, reply: reply}
+	if reply == ab.ReplyNotComing {
+		c.status = ab.StatusCancelled
+	}
+	v.queueChange(c, textUndoChanged)
 }
 
 // cancelOne quita una reserva desde su ⋮, sin diálogo: «Deshacer» la devuelve durante unos segundos.
 func (v *DeskView) cancelOne(id string) {
-	v.queueChange([]string{id}, ab.StatusCancelled, textUndoRemoved)
+	v.queueChange(pendingChange{ids: []string{id}, status: ab.StatusCancelled}, textUndoRemoved)
 }
 
 // queueChange muestra el cambio y abre el plazo de «Deshacer». Un segundo cambio antes de que venza guarda el primero.
-func (v *DeskView) queueChange(ids []string, status string, said lang.Text) {
-	c := pendingChange{ids: ids, status: status}
+func (v *DeskView) queueChange(c pendingChange, said lang.Text) {
 	v.undoBar.Queue(said, func() { v.sendChange(c) }, func() { v.undo = pendingChange{}; v.rebuildDayView() })
 	v.undo = c
 	v.rebuildDayView()
@@ -1447,6 +1634,16 @@ func (v *DeskView) queueChange(ids []string, status string, said lang.Text) {
 func (v *DeskView) sendChange(c pendingChange) {
 	if v.undo.has(c.ids[0]) {
 		v.undo = pendingChange{}
+	}
+	if c.reply != "" {
+		createOne(v.caller, &ab.PatientReply{Id: v.ids.NewID(), ReservationId: c.ids[0], Channel: ab.ByPhone, Reply: c.reply},
+			&ab.PatientReply{}, func(err error) {
+				if err != nil {
+					v.notifyErr(err)
+				}
+				v.reloadAgenda()
+			})
+		return
 	}
 	rec := &ab.Reservation{Status: c.status}
 	v.caller.Call(operation(rec, model.Update),
@@ -1459,29 +1656,43 @@ func (v *DeskView) sendChange(c pendingChange) {
 		})
 }
 
+// buildFreeSlotRow es una hora libre: tocarla empieza una reserva; su ⋮ la bloquea, sola o con otras.
 func (v *DeskView) buildFreeSlotRow(sl ab.BookableSlot, offer ab.BookableService) *Element {
 	clock := v.zone.Clock(sl.StartUtc)
 	meta := offer.ServiceName + " · " + fmt.Convert(offer.DurationMin).String() + " min"
-	selKey := "free:" + fmt.Convert(int64(sl.StartUtc)).String()
-	return Button().Attr("type", "button").
-		Set(clsAsideSlotFree.AsAttr()).
-		Key(selKey).
-		BindStateFunc(widget.Selected, func() bool { return v.selectedSlot.Get() == selKey }).
-		Child(
-			Strong().Set(clsAsideSlotTime.AsAttr()).Text(formatClock(clock, v.steps.Use12HourClock)),
-			Div().Set(clsAsideSlotBody.AsAttr()).Child(
-				Span().Set(clsAsideSlotName.AsAttr()).Text(lang.Translate(textDeskAvailable).String()),
-				Span().Set(clsAsideSlotMeta.AsAttr()).Text(meta),
-			),
-			Span().Set(clsAsideTag.AsAttr()).Text("+"),
-		).
+	selKey := freeSlotKey(sl)
+	blocking := v.blocking()
+	idle := DeriveBool(func() bool { return !v.move.mode.On().Get() && !v.blocking() })
+	// Como en una reserva: la zona que se toca y el ⋮ son vecinos, y el clic del ⋮ no llega a la fila.
+	row := Div().Set(clsAsideSlotFree.AsAttr()).
+		Key(selKey+":"+fmt.Convert(blocking).String()).
 		OnClick(func(Event) {
 			if v.move.single { // moviendo una reserva: una hora libre del día visto es su destino
 				v.moveOneTo(int64(sl.StartUtc))
 				return
 			}
+			if blocking {
+				v.block.mode.Toggle(selKey)
+				return
+			}
 			v.selectFreeSlot(sl)
-		})
+		}).
+		Child(
+			Strong().Set(clsAsideSlotTime.AsAttr()).Text(formatClock(clock, v.steps.Use12HourClock)),
+			Button().Attr("type", "button").Set(clsAsideSlotHit.AsAttr()).Child(
+				Div().Set(clsAsideSlotBody.AsAttr()).Child(
+					Span().Set(clsAsideSlotName.AsAttr()).Text(lang.Translate(textDeskAvailable).String()),
+					Span().Set(clsAsideSlotMeta.AsAttr()).Text(meta),
+				),
+			),
+			Div().OnClick(func(e Event) { e.StopPropagation() }).
+				Child(Show(idle, func() *Element { return v.freeSlotMenu(sl).Render() })),
+		)
+	if !blocking {
+		return row.BindStateFunc(widget.Selected, func() bool { return v.selectedSlot.Get() == selKey })
+	}
+	check := listselect.RowOf(&v.block.mode, selKey, NameDeskAside)
+	return row.Child(check.Check).BindState(widget.Selected, check.Edit)
 }
 
 func (v *DeskView) selectFreeSlot(sl ab.BookableSlot) {
@@ -1493,8 +1704,8 @@ func (v *DeskView) selectFreeSlot(sl ab.BookableSlot) {
 	v.editingOrigin = ab.OriginCounter
 	v.slotUTC = sl.StartUtc
 	v.overbook = false
-	v.selectedSlot.Set("free:" + fmt.Convert(int64(sl.StartUtc)).String())
-	v.condition.Set(ab.StatusPending)
+	v.selectedSlot.Set(freeSlotKey(sl))
+	v.condition.Set(ab.StatusBooked)
 	v.autoCashier.Set(v.steps.CashierEnabled)
 	v.syncFooter()
 	v.renderVoucher()
@@ -1524,7 +1735,7 @@ func (v *DeskView) startOverbookAtCurrentSlot() {
 	v.editingPaid = false
 	v.editingOrigin = ab.OriginCounter
 	v.overbook = true
-	v.condition.Set(ab.StatusPending)
+	v.condition.Set(ab.StatusBooked)
 	v.rebuildDayView()
 	v.renderVoucher()
 }
@@ -1535,7 +1746,7 @@ func (v *DeskView) clearSelection() {
 	v.slotUTC = 0
 	v.overbook = false
 	v.selectedSlot.Set("")
-	v.condition.Set(ab.StatusPending)
+	v.condition.Set(ab.StatusBooked)
 	v.rebuildDayView()
 	v.renderVoucher()
 }
@@ -1732,7 +1943,7 @@ func (v *DeskView) save() {
 	}
 	v.busy.Set(true)
 	id := v.ids.NewID()
-	// Nace «Pendiente» y sin observación: ambas se cambian después desde el ⋮ de su fila (D5).
+	// Nace «Reservada» y sin observación: ambas se cambian después desde el ⋮ de su fila (D5).
 
 	var in model.Model
 	var out model.Decodable
@@ -1747,7 +1958,7 @@ func (v *DeskView) save() {
 		saved := &ab.Reservation{}
 		in = &ab.Reservation{
 			Id: id, ClientId: v.patientID, EmployeeServiceConfigId: offer.OfferId,
-			ReservationTime: int64(v.slotUTC), Status: ab.StatusPending,
+			ReservationTime: int64(v.slotUTC), Status: ab.StatusBooked,
 		}
 		out = saved
 	}

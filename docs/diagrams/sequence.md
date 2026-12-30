@@ -91,7 +91,7 @@ sequenceDiagram
         RES-->>SVC: ok / ErrConflict
     end
 
-    SVC->>SVC: build Reservation{Status:PENDING, snapshots, LocalStringDate/Time}
+    SVC->>SVC: build Reservation{Status:BOOKED, snapshots, LocalStringDate/Time}
     SVC->>RES: InsertReservation(newReservation)
     note right of RES: unique constraint on<br/>(staff_id, date, time)<br/>prevents double-booking
     RES-->>SVC: ok / ErrSlotTaken (concurrent race)
@@ -155,7 +155,7 @@ sequenceDiagram
 
 ---
 
-## 4. ExpirePendingReservations
+## 4. CloseElapsedReservations
 
 Triggered exclusively by an external scheduler via the `expire_pending_reservations` MCP tool.
 
@@ -167,20 +167,17 @@ sequenceDiagram
     participant RES as ReservationStore
     participant FSM as FSM
 
-    SCHED->>MCP: expire_pending_reservations{tenantID, before}
-    MCP->>SVC: ExpirePendingReservations(tenantID, before)
+    SCHED->>MCP: reservation_expiry{}
+    MCP->>SVC: CloseElapsedReservations(tenantID, now)
 
-    SVC->>RES: ListReservationsByStatus(tenantID, PENDING, before)
-    note right of RES: ReservationTime < before
+    SVC->>RES: reservas BOOKED e IN_CARE
     RES-->>SVC: []Reservation
 
-    loop For each pending reservation
-        SVC->>FSM: Transition(PENDING, EXPIRE)
-        FSM-->>SVC: EXPIRED
-        SVC->>RES: UpdateReservationStatus(id, EXPIRED, "scheduler", now, revision)
-        RES-->>SVC: ok / ErrConflict (skipped, log and continue)
+    loop Por cada reserva vencida
+        note right of SVC: hold vencido → EXPIRED<br/>día pasado: BOOKED → NO_SHOW, IN_CARE → COMPLETED
+        SVC->>RES: UpdateReservationStatus(id, estado, ActorSystem, now, revision)
     end
 
-    SVC-->>MCP: count of expired reservations
-    MCP-->>SCHED: {expired: N}
+    SVC-->>MCP: cuántas se cerraron
+    MCP-->>SCHED: {count: N}
 ```

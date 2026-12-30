@@ -122,6 +122,11 @@ func deskAsideCSS() *css.Stylesheet {
 		When(widget.Receded, ui.PartAsideSlotRow, widgetstyle.Recede(widgetstyle.Dim)).
 		Part(ui.PartAsideSlotFree, widgetstyle.Row(widgetstyle.Space2), widgetstyle.OneLine(), widgetstyle.As(widgetstyle.Field), widgetstyle.Interactive(widgetstyle.Field), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd)).
 		When(widget.Selected, ui.PartAsideSlotFree, widgetstyle.As(widgetstyle.Accent)).
+		// Una hora que recepción se guardó: apagada, no se abre; solo su ⋮ responde.
+		Part(ui.PartAsideSlotBlocked, widgetstyle.Row(widgetstyle.Space2), widgetstyle.OneLine(), widgetstyle.KeepSize(), widgetstyle.As(widgetstyle.Inactive), widgetstyle.Pad(widgetstyle.Space2), widgetstyle.Round(widgetstyle.RadiusMd)).
+		Part(ui.PartAsideBlockBar, widgetstyle.Row(widgetstyle.Space2), widgetstyle.KeepSize()).
+		Part(ui.PartAsideBlockLeave, widgetstyle.Button(widgetstyle.Subtle)).
+		Part(ui.PartAsideBlockSave, widgetstyle.Button(widgetstyle.Primary), widgetstyle.PushEnd()).
 		// La zona que abre la reserva: toda la fila menos el ⋮, sin superficie propia (la fila pinta el fondo).
 		Part(ui.PartAsideSlotHit, widgetstyle.Row(widgetstyle.Space2), widgetstyle.OneLine(), widgetstyle.As(widgetstyle.Bare), widgetstyle.Grow(), widgetstyle.TextStart()).
 		Part(ui.PartAsideSlotCard, widgetstyle.Stack(widgetstyle.Space1), widgetstyle.Grow()).
@@ -144,6 +149,7 @@ func deskAsideCSS() *css.Stylesheet {
 		Part(ui.PartAsideTagWarn, widgetstyle.As(widgetstyle.Warning), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.PadInline(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs), widgetstyle.FontWeight(widgetstyle.WeightBold)).
 		Part(ui.PartAsideTagDanger, widgetstyle.As(widgetstyle.Danger), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.PadInline(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs), widgetstyle.FontWeight(widgetstyle.WeightBold)).
 		Part(ui.PartAsideTagDone, widgetstyle.As(widgetstyle.Field), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.PadInline(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs)).
+		Part(ui.PartAsideChange, widgetstyle.Stack(widgetstyle.Space1), widgetstyle.Pad(widgetstyle.Space2)).
 		Part(ui.PartAsideHistBar, widgetstyle.Row(widgetstyle.Space2)).
 		Part(ui.PartAsideHistList, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Scroll()).
 		Part(ui.PartAsideHistRow, widgetstyle.Stack(widgetstyle.Space1), widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space3), widgetstyle.Round(widgetstyle.RadiusMd)).
@@ -164,6 +170,7 @@ func deskAsideCSS() *css.Stylesheet {
 	s.Part(crudfooter.PartFooter, widgetstyle.KeepSize())
 	// La casilla y el contador «k / N» de los modos de selección: el mismo recorte que usa la lista de servicios.
 	listselectbuildassets.ApplyRowInFlow(s, ui.PartAsideSlotRow)
+	listselectbuildassets.ApplyRowInFlow(s, ui.PartAsideSlotFree)
 	listselectbuildassets.ApplyHeader(s)
 	return s.Stylesheet()
 }

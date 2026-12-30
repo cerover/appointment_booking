@@ -124,12 +124,12 @@ decide el módulo (el resto lo hace `crud`). Las operaciones son `router.Operati
 | `online_receipt` | R | lo que ve el visitante al volver del pago: profesional, servicio, hora y monto, pedido con el id del pago de la URL; una sola vez, durante `OnlineReceiptSeconds`, sin datos de la persona. La app lo abre en `Backend.Public` con `Read`, junto a `online_reservation` con `Create` |
 | `reservation_move` | C R | pasa una o varias reservas a otro día en una sola transacción: crea las nuevas (con `rescheduled_from_id`), marca las originales `RESCHEDULED`, conserva precio y pago. Si una no cabe, ninguna cambia |
 | `reservation_move_proposal` | R | la hora libre más cercana a la original para cada reserva, o el motivo por el que no cabe (`reservation_ids` separados por `MoveIDSeparator`); no escribe |
-| `reservation_expiry` | C R | vence las `PENDING` pasadas; guarda cuántas |
+| `reservation_expiry` | C R | cierra las reservas de días pasados; guarda cuántas |
 | `conflict_recompute` | C R | recalcula conflictos de un rango; guarda cuántas cambiaron |
 | `time_slot`, `day_limits`, `bookable_service`, `bookable_slot`, `conflicting_reservation`, `staff_option`, `closure_option` | R | modelos de lectura sin tabla |
 
 Los eventos de dominio (`appointment.reservation.*`, `appointment.schedule.changed`) están en [module.go](module.go).
-La API en Go que usan otros módulos (`ConfirmedByStaff`, `Charge`, `ConfirmPaidReservation`, `ImportReservation`…) está en
+La API en Go que usan otros módulos (`ConfirmedByStaff`, `Charge`, `MarkReservationPaid`, `ImportReservation`…) está en
 [booking.go](booking.go), [import.go](import.go) y [service.go](service.go).
 
 ## Mapa de documentación

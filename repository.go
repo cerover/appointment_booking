@@ -81,6 +81,56 @@ func (r *Repository) ListReservationsByStatus(status string) ([]Reservation, err
 	return r.reservations(storage.Eq(Reservation_.Status, status))
 }
 
+// statusBefore es el último estado anotado de la reserva distinto de current; "" si no hay historia.
+func (r *Repository) statusBefore(reservationId, current string) (string, error) {
+	list, err := r.changes(storage.Eq(ReservationChange_.ReservationId, reservationId))
+	if err != nil {
+		return "", err
+	}
+	var last *ReservationChange
+	for i := range list {
+		c := &list[i]
+		if c.Status != current && (last == nil || c.ChangedAt > last.ChangedAt || c.ChangedAt == last.ChangedAt && c.Id > last.Id) {
+			last = c
+		}
+	}
+	if last == nil {
+		return "", nil
+	}
+	return last.Status, nil
+}
+
+func (r *Repository) changes(conds ...storage.Condition) ([]ReservationChange, error) {
+	var out []ReservationChange
+	err := r.tx.ReadAll(func() model.Model { return &ReservationChange{} }, crud.Query{Conditions: conds}, func(row model.Model) {
+		out = append(out, *row.(*ReservationChange))
+	})
+	return out, err
+}
+
+func (r *Repository) replies(conds ...storage.Condition) ([]PatientReply, error) {
+	var out []PatientReply
+	err := r.tx.ReadAll(func() model.Model { return &PatientReply{} }, crud.Query{Conditions: conds}, func(row model.Model) {
+		out = append(out, *row.(*PatientReply))
+	})
+	return out, err
+}
+
+// createReservation guarda una reserva nueva y anota su primer estado.
+func (r *Repository) createReservation(res *Reservation) error {
+	if err := r.tx.Create(res); err != nil {
+		return err
+	}
+	return r.logChange(res.Id, res.Status, res.CreatorUserId)
+}
+
+// logChange anota en la historia que la reserva quedó en status, por byUser. Va en la misma transacción que el cambio.
+func (r *Repository) logChange(reservationId, status, byUser string) error {
+	return r.tx.Create(&ReservationChange{
+		Id: r.ids.NewID(), ReservationId: reservationId, Status: status, ByUserId: byUser, ChangedAt: time.NowNano(),
+	})
+}
+
 // UpdateReservationStatus cambia el estado con optimismo: si la revisión guardada no es la esperada, ErrConflict.
 func (r *Repository) UpdateReservationStatus(id, status, updatedBy string, updatedAt time.Nano, expectedRevision int64) error {
 	got, err := r.GetReservation(id)
@@ -92,12 +142,14 @@ func (r *Repository) UpdateReservationStatus(id, status, updatedBy string, updat
 	}
 	got.Status, got.UpdatedBy, got.UpdatedAt = status, updatedBy, updatedAt
 	got.Revision++
-	return r.tx.UpdateFields(&got, id, []string{Reservation_.Status, Reservation_.UpdatedBy, Reservation_.UpdatedAt, Reservation_.Revision})
+	if err := r.tx.UpdateFields(&got, id, []string{Reservation_.Status, Reservation_.UpdatedBy, Reservation_.UpdatedAt, Reservation_.Revision}); err != nil {
+		return err
+	}
+	return r.logChange(id, status, updatedBy)
 }
 
-// UpdateReservationConflict escribe el estado CONFLICTED (o su restauración) con optimismo. statusBefore queda
-// grabado al entrar en conflicto y "" al salir (fuente única de restauración, §8.5).
-func (r *Repository) UpdateReservationConflict(id, status, statusBefore, updatedBy string, updatedAt time.Nano, expectedRevision int64) error {
+// UpdateReservationConflict escribe el estado CONFLICTED (o su vuelta a BOOKED) con optimismo.
+func (r *Repository) UpdateReservationConflict(id, status, updatedBy string, updatedAt time.Nano, expectedRevision int64) error {
 	got, err := r.GetReservation(id)
 	if err != nil {
 		return err
@@ -105,9 +157,12 @@ func (r *Repository) UpdateReservationConflict(id, status, statusBefore, updated
 	if got.Revision != expectedRevision {
 		return ErrConflict
 	}
-	got.Status, got.StatusBeforeConflict, got.UpdatedBy, got.UpdatedAt = status, statusBefore, updatedBy, updatedAt
+	got.Status, got.UpdatedBy, got.UpdatedAt = status, updatedBy, updatedAt
 	got.Revision++
-	return r.tx.UpdateFields(&got, id, []string{Reservation_.Status, Reservation_.StatusBeforeConflict, Reservation_.UpdatedBy, Reservation_.UpdatedAt, Reservation_.Revision})
+	if err := r.tx.UpdateFields(&got, id, []string{Reservation_.Status, Reservation_.UpdatedBy, Reservation_.UpdatedAt, Reservation_.Revision}); err != nil {
+		return err
+	}
+	return r.logChange(id, status, updatedBy)
 }
 
 // ----------------------------------------------------------------------------

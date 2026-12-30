@@ -4,6 +4,7 @@ import (
 	"webtyp.com/crud"
 	"webtyp.com/events"
 	"webtyp.com/model"
+	"webtyp.com/storage"
 	"webtyp.com/time"
 )
 
@@ -392,7 +393,6 @@ type ChangeStatusCmd struct {
 	Id        string
 	Event     string
 	ActorId   string
-	PaymentId string
 	Revision  int
 }
 
@@ -464,7 +464,7 @@ func (m *Module) prepareReservation(r *Repository, res *Reservation, overbook, c
 	res.DurationMinSnapshot = empSvcCfg.DurationMin
 	res.PriceSnapshot = price
 	res.CurrencySnapshot = currency
-	res.Status = StatusPending
+	res.Status = StatusBooked
 	res.Overbooked = overbook
 	res.UpdatedAt = time.NowNano()
 	res.UpdatedBy = res.CreatorUserId
@@ -485,6 +485,25 @@ func (m *Module) checkFreeSlot(r *Repository, cfg EmployeeServiceConfig, slot ti
 		}
 	}
 	return ErrSlotTaken
+}
+
+// checkHoursFree exige que ninguna reserva vigente del profesional pise el tramo [from, to).
+func (m *Module) checkHoursFree(r *Repository, staffId string, from, to time.Unix) error {
+	if to <= from {
+		return ErrInvalidBlock
+	}
+	// Desde un día antes: una reserva que empezó antes del tramo también puede pisarlo.
+	rows, err := r.ListReservationsByStaff(staffId, from-time.Day, to)
+	if err != nil {
+		return err
+	}
+	for _, res := range rows {
+		start := time.Unix(res.ReservationTime)
+		if holdsSlot(res.Status) && start < to && start+time.Unix(res.DurationMinSnapshot*60) > from {
+			return ErrSlotTaken
+		}
+	}
+	return nil
 }
 
 // checkOverbookSlot exige que la hora sea el inicio de un horario habilitado de la agenda (esté libre u ocupado) y
@@ -599,7 +618,7 @@ func (m *Module) createReservation(cmd CreateReservationCmd, overbook bool) (Res
 			return err
 		}
 		created = true
-		return tx.Create(&res)
+		return r.createReservation(&res)
 	})
 	if err != nil {
 		return Reservation{}, err
@@ -651,15 +670,6 @@ func (m *Module) ChangeReservationStatus(cmd ChangeStatusCmd) error {
 		if err != nil {
 			return err
 		}
-		if cmd.Event == EventConfirm && cmd.PaymentId != "" {
-			if current.Revision != int64(cmd.Revision) {
-				return ErrConflict
-			}
-			current.Status, current.UpdatedBy, current.UpdatedAt, current.PaymentId = nextState, cmd.ActorId, time.NowNano(), cmd.PaymentId
-			current.Revision++
-			updated = current
-			return tx.UpdateFields(&current, current.Id, []string{Reservation_.Status, Reservation_.UpdatedBy, Reservation_.UpdatedAt, Reservation_.PaymentId, Reservation_.Revision})
-		}
 		if err := r.UpdateReservationStatus(cmd.Id, nextState, cmd.ActorId, time.NowNano(), int64(cmd.Revision)); err != nil {
 			return err
 		}
@@ -677,8 +687,10 @@ func (m *Module) ChangeReservationStatus(cmd ChangeStatusCmd) error {
 
 func domainEventOf(event string) string {
 	switch event {
-	case EventConfirm:
-		return EventReservationConfirmed
+	case EventArrive:
+		return EventReservationArrived
+	case EventStart:
+		return EventReservationStarted
 	case EventCancel:
 		return EventReservationCancelled
 	case EventComplete:
@@ -696,7 +708,7 @@ func domainEventOf(event string) string {
 func userEventTo(from, to string) (string, bool) {
 	for _, t := range transitions {
 		switch t.Event {
-		case EventConfirm, EventCancel, EventComplete, EventNoShow, EventExpire:
+		case EventArrive, EventStart, EventComplete, EventCancel, EventNoShow, EventExpire:
 			if t.From == from && t.To == to {
 				return t.Event, true
 			}
@@ -835,18 +847,14 @@ func (m *Module) recomputeConflictsFor(r *Repository, from, to time.Unix, onlySt
 	return result, nil
 }
 
-// markConflict recuerda de dónde venía la reserva en StatusBeforeConflict: sin él, "des-conflictear" tendría que
-// adivinar entre PENDING y CONFIRMED (§8.5).
+// markConflict pone en conflicto una reserva que la agenda ya no cubre; clearConflict la devuelve a BOOKED, el único
+// estado desde el que se entra en conflicto.
 func (m *Module) markConflict(r *Repository, res Reservation) error {
-	return r.UpdateReservationConflict(res.Id, StatusConflicted, res.Status, ActorSystem, time.NowNano(), res.Revision)
+	return r.UpdateReservationConflict(res.Id, StatusConflicted, ActorSystem, time.NowNano(), res.Revision)
 }
 
 func (m *Module) clearConflict(r *Repository, res Reservation) error {
-	prev := res.StatusBeforeConflict
-	if prev == "" || prev == StatusConflicted {
-		prev = StatusPending
-	}
-	return r.UpdateReservationConflict(res.Id, prev, "", ActorSystem, time.NowNano(), res.Revision)
+	return r.UpdateReservationConflict(res.Id, StatusBooked, ActorSystem, time.NowNano(), res.Revision)
 }
 
 func (m *Module) publishScheduleChanged(staffId string, from, to time.Unix, conflictCount int) {
@@ -1011,26 +1019,45 @@ func (m *Module) recomputeForRule(r *Repository, staffId string, from, to time.U
 	return nil
 }
 
-// expireIn vence las reservas PENDING cuya hora ya pasó o cuya retención online venció (§7) dentro de r, y
-// devuelve cuántas venció.
-func (m *Module) expireIn(r *Repository, now time.Unix) ([]Reservation, error) {
-	pending, err := r.ListReservationsByStatus(StatusPending)
+// closeElapsedIn cierra dentro de r lo que ya pasó (§7) y devuelve las reservas que cambió:
+//   - una reserva en línea sin pagar cuya retención venció → EXPIRED (libera la hora);
+//   - de un día anterior, quien nunca llegó → NO_SHOW y quien quedó en atención → COMPLETED.
+func (m *Module) closeElapsedIn(r *Repository, now time.Unix) ([]Reservation, error) {
+	open, err := r.reservations(storage.In(Reservation_.Status, []any{StatusBooked, StatusInCare}))
 	if err != nil {
 		return nil, err
 	}
-	var expired []Reservation
-	for _, res := range pending {
-		pastAppointment := time.Unix(res.ReservationTime) < now // X1
-		lapsedHold := res.HoldUntil > 0 && res.HoldUntil < now  // X2
-		if !pastAppointment && !lapsedHold {
+	today := m.zone.Date(now)
+	var closed []Reservation
+	for _, res := range open {
+		past := m.zone.Date(time.Unix(res.ReservationTime)) < today
+		next := ""
+		switch {
+		case res.Status == StatusBooked && res.HoldUntil > 0 && res.HoldUntil < now:
+			next = StatusExpired
+		case res.Status == StatusBooked && past:
+			next = StatusNoShow
+		case res.Status == StatusInCare && past:
+			next = StatusCompleted
+		default:
 			continue
 		}
-		if err := r.UpdateReservationStatus(res.Id, StatusExpired, ActorSystem, time.NowNano(), res.Revision); err != nil {
+		if err := r.UpdateReservationStatus(res.Id, next, ActorSystem, time.NowNano(), res.Revision); err != nil {
 			return nil, err
 		}
-		res.Status = StatusExpired
-		expired = append(expired, res)
+		res.Status = next
+		closed = append(closed, res)
 	}
-	return expired, nil
+	return closed, nil
 }
 
+// eventOfClosed es el evento de dominio de una reserva que el cierre dejó en ese estado.
+func eventOfClosed(status string) string {
+	switch status {
+	case StatusNoShow:
+		return EventReservationNoShow
+	case StatusCompleted:
+		return EventReservationCompleted
+	}
+	return EventReservationExpired
+}

@@ -14,18 +14,18 @@ var (
 	clsResRow     = bookingui.NameReservationsView.Class(bookingui.PartResRow)
 	clsResStatus  = bookingui.NameReservationsView.Class(bookingui.PartResStatus)
 	clsResAction  = bookingui.NameReservationsView.Class(bookingui.PartResAction)
-	textConfirm   = func() string { return lang.Translate("Confirm").String() }
+	textArrived   = func() string { return lang.Translate("Arrived").String() }
 	textCancel    = func() string { return lang.Translate("Cancel").String() }
 	textNoShow    = func() string { return lang.Translate("No show").String() }
-	textPending   = func() string { return lang.Translate("Pending").String() }
-	textConfirmed = func() string { return lang.Translate("Confirmed").String() }
+	textBooked    = func() string { return lang.Translate("Booked").String() }
+	textWaiting   = func() string { return lang.Translate("Waiting").String() }
 	textCancelled = func() string { return lang.Translate("Cancelled").String() }
 )
 
-// StatusTransitionsUpdateTheList: confirmar, cancelar y «no asistió» cambian el estado visible en «Reservas».
+// StatusTransitionsUpdateTheList: marcar la llegada, cancelar y «no asistió» cambian el estado visible en «Reservas».
 var StatusTransitionsUpdateTheList = apptest.Story[Given]{
 	ID:   "H-BOOKING-03",
-	Says: "Confirmar, cancelar y «no asistió» cambian el estado que se ve en la lista",
+	Says: "Marcar la llegada, cancelar y «no asistió» cambian el estado que se ve en la lista",
 	Run: func(app *apptest.RunningApp, g Given) {
 		admin := app.NewSession()
 		g.SetUpAdmin(admin)
@@ -47,29 +47,27 @@ var StatusTransitionsUpdateTheList = apptest.Story[Given]{
 		g.AddPatient(admin, "11222333-9", "Camila Soto")
 		g.AddPatient(admin, "22222222-2", "Pedro Lagos")
 
-		// Dos reservas hoy en estado PENDING (sin confirmar en el paso 6).
+		// Dos reservas hoy, todavía sin llegar.
 		BookSlot(admin, "Medicina general", "Consulta médica", "Dra. Ana Rojas", today, "09:00", "11222333-9", "Camila Soto", g.PickExistingPatientInStep, false)
 		BookSlot(admin, "Medicina general", "Consulta médica", "Dra. Ana Rojas", today, "09:30", "22222222-2", "Pedro Lagos", g.PickExistingPatientInStep, false)
 
-		// En «Reservas»: ambas aparecen pendientes; confirmar -> confirmada -> no asistió; cancelar -> cancelada.
+		// En «Reservas»: ambas aparecen reservadas; una no asiste y después llega; la otra se cancela.
 		admin.OpenScreen(bookingui.ReservationsID)
 
 		camila := admin.Find(clsResRow).WithText("Camila Soto")
 		camila.ExpectVisible()
-		camila.Child(clsResStatus).WithText(textPending()).ExpectVisible()
+		camila.Child(clsResStatus).WithText(textBooked()).ExpectVisible()
 
-		// Confirmar a Camila Soto.
-		camila.Child(clsResAction).WithText(textConfirm()).Click()
-		camila.Child(clsResStatus).WithText(textConfirmed()).ExpectVisible()
-
-		// Marcar «No asistió» a Camila Soto.
+		// «No asistió», y recepción lo corrige cuando aparece.
 		camila.Child(clsResAction).WithText(textNoShow()).Click()
 		camila.Child(clsResStatus).WithText(textNoShow()).ExpectVisible()
+		camila.Child(clsResAction).WithText(textArrived()).Click()
+		camila.Child(clsResStatus).WithText(textWaiting()).ExpectVisible()
 
-		// Cancelar a Pedro Lagos (desde Pendiente).
+		// Cancelar a Pedro Lagos.
 		pedro := admin.Find(clsResRow).WithText("Pedro Lagos")
 		pedro.ExpectVisible()
-		pedro.Child(clsResStatus).WithText(textPending()).ExpectVisible()
+		pedro.Child(clsResStatus).WithText(textBooked()).ExpectVisible()
 		pedro.Child(clsResAction).WithText(textCancel()).Click()
 		pedro.Child(clsResStatus).WithText(textCancelled()).ExpectVisible()
 	},

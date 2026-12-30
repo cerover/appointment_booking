@@ -6,18 +6,18 @@ import (
 	"webtyp.com/time"
 )
 
-// Create es la regla de negocio de crear reservation_expiry: vence las reservas PENDING cuya hora ya pasó o cuya retención online venció, y guarda cuántas fueron.
+// Create es la regla de negocio de crear reservation_expiry: cierra lo que ya pasó (closeElapsedIn) y guarda cuántas reservas cambió.
 // crud ya validó el esquema, los campos solo del servidor, los límites y el permiso antes de llamarte.
 func (p *ReservationExpiry) Create(a crud.CurrentUser, tx crud.Tx, m *Module) (crud.RuleAnswer, error) {
-	expired, err := m.expireIn(m.repoOn(tx), time.NowUnix())
+	closed, err := m.closeElapsedIn(m.repoOn(tx), time.NowUnix())
 	if err != nil {
 		return crud.RuleAnswer{}, err
 	}
-	p.Expired = int64(len(expired))
+	p.Expired = int64(len(closed))
 	p.ActorId = a.UserID
 	if m.pub != nil {
-		for i := range expired {
-			m.pub.Publish(events.Event{Topic: EventReservationExpired, Payload: &expired[i]})
+		for i := range closed {
+			m.pub.Publish(events.Event{Topic: eventOfClosed(closed[i].Status), Payload: &closed[i]})
 		}
 	}
 	return crud.ApplyAndPublish(), nil

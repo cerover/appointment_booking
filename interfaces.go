@@ -85,13 +85,12 @@ type SchedulingService interface {
 	ListReservationsByStaff(tenantId, staffId string, from, to time.Unix) ([]Reservation, error)
 	ListReservationsByClient(tenantId, clientId string) ([]Reservation, error)
 	ChangeReservationStatus(cmd ChangeStatusCmd) error
-	ExpirePendingReservations(tenantId string, now time.Unix) (int, error)
+	CloseElapsedReservations(tenantId string, now time.Unix) (int, error)
 
 	// Conflictos
 	ListConflictingReservations(tenantId, staffId string, from time.Unix) ([]ConflictingReservation, error)
 	RecomputeConflicts(tenantId string, from, to time.Unix) (int, error)
 }
-
 
 // UserStaff es la parte de staff_manager que las reglas de sincronía usan: el profesional de una cuenta.
 // Ejemplo: staffID, _, _, ok, err := s.StaffByUser("t1", "u1")

@@ -10,7 +10,10 @@ import (
 // SyncTables son las tablas de este módulo que un equipo guarda sin conexión; se copian de nuevo cada día
 // (browser.Module.Daily): la agenda de ayer sale del equipo.
 // Ejemplo: browser.Module{Offline: …, Daily: appointmentbooking.SyncTables}
-var SyncTables = []func() model.Model{func() model.Model { return &Reservation{} }}
+var SyncTables = []func() model.Model{
+	func() model.Model { return &Reservation{} },
+	func() model.Model { return &ReservationChange{} }, // la ficha empieza la atención sin conexión y la anota
+}
 
 // SyncRules dice qué baja al equipo de cada persona (D22): las reservas de hoy (en zone) del profesional de esa cuenta;
 // quien no es profesional no recibe ninguna.
@@ -32,6 +35,12 @@ func SyncRules(tenantID string, zone time.Zone, staff UserStaff) []dbsync.Rule {
 				storage.Gte(Reservation_.ReservationTime, int64(from)),
 				storage.Lt(Reservation_.ReservationTime, int64(to)),
 			}, nil
+		},
+	}, {
+		Model:    SyncTables[1], // el historial no baja al equipo: solo se escribe en él
+		Resource: model.Resource(ReservationChangeModel.Name),
+		Scope: func(string) ([]storage.Condition, error) {
+			return []storage.Condition{storage.Eq(ReservationChange_.Id, "")}, nil
 		},
 	}}
 }

@@ -19,11 +19,14 @@ func (p *Reservation) Create(a crud.CurrentUser, tx crud.Tx, m *Module) (crud.Ru
 	if err := m.prepareReservation(r, p, false, true); err != nil {
 		return crud.RuleAnswer{}, err
 	}
-	if requested != "" && requested != StatusPending {
-		if _, ok := userEventTo(StatusPending, requested); !ok {
+	if requested != "" && requested != StatusBooked { // WAITING: el paciente ya está ahí
+		if _, ok := userEventTo(StatusBooked, requested); !ok {
 			return crud.RuleAnswer{}, &model.FieldError{Field: Reservation_.Status, Err: ErrInvalidTransition}
 		}
 		p.Status = requested
+	}
+	if err := r.logChange(p.Id, p.Status, a.UserID); err != nil {
+		return crud.RuleAnswer{}, err
 	}
 	original, err := m.rescheduleOriginal(r, p)
 	if err != nil {

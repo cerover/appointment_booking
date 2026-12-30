@@ -12,6 +12,13 @@ funciones internas. El doble de la cola de llamadas externas es [queue_double_te
 | [TestReservation_CreatorFromCaller](../tests/reservation_test.go) | Un `creator_user_id` del cliente se rechaza; sin él, el creador es quien llama |
 | [TestReservation_StatusTransitions](../tests/reservation_test.go) | Una transición inválida se rechaza y el estado no cambia; una válida se aplica |
 | [TestReservation_NoteEditedAlone](../tests/reservation_test.go) | La observación se edita sola o junto al estado sin tocar el resto; cualquier otro campo se rechaza |
+| [TestReservationChange_EveryStatusLeavesWhoAndWhen](../tests/reservation_change_test.go) | Cada cambio de estado deja quién y cuándo; editar la observación no deja línea |
+| [TestReservationChange_RejectedChangeLeavesNothing](../tests/reservation_change_test.go) | Un cambio rechazado no deja línea en la historia |
+| [TestPatientReply_KeepsEveryAttemptAndTheStatus](../tests/patient_reply_test.go) | Cada intento queda con quién y cuándo, y «viene» o «no contesta» no cambian el estado |
+| [TestPatientReply_NotComingFreesTheHour](../tests/patient_reply_test.go) | «No viene» anula la reserva, lo anota en la historia y la hora se puede reservar de nuevo |
+| [TestPatientReply_Rejected](../tests/patient_reply_test.go) | Un medio o respuesta desconocidos, una reserva inexistente o ya anulada se rechazan sin dejar fila |
+| [TestDayClose](../tests/day_close_test.go) | El cierre deja «no asistió» y «atendida» en días anteriores, vence la reserva en línea sin pagar y no toca las de hoy |
+| [TestReservationHistory_NewestFirstWithNames](../tests/reservation_history_test.go) | «Cambios de esta cita» junta estados y respuestas, lo más reciente primero, con el nombre de quien los hizo |
 | [TestMoveProposal_KeepsTheTimeOfDayAndNeverOffersTheSameHourTwice](../tests/reservation_move_test.go) | Al pasar varias reservas a otro día, cada una recibe la hora libre más cercana a la suya y nunca dos la misma |
 | [TestMoveProposal_SaysWhyAReservationDoesNotFit](../tests/reservation_move_test.go) | Si el profesional no atiende ese día, la propuesta no trae hora y dice el motivo |
 | [TestMoveProposal_RefusesReservationsThatCannotBeMoved](../tests/reservation_move_test.go) | Una reserva cancelada (o terminada) no se puede mover: la propuesta lo dice |
@@ -30,7 +37,7 @@ funciones internas. El doble de la cola de llamadas externas es [queue_double_te
 | [TestOnlineReceipt_ShownOnceWithoutThePerson](../tests/online_test.go) | El comprobante de la vuelta del pago responde la hora reservada una sola vez y no lleva datos de la persona |
 | [TestOnlineReceipt_UnknownIdAnswersNothing](../tests/online_test.go) | Un id vacío, el de la reserva o uno adivinado no abren ningún comprobante |
 | [TestForwardingOperationsGone](../tests/reservation_test.go) | `booking_patient` ya no está montada |
-| [TestExpiry_RecordsCount](../tests/reservation_test.go) | `reservation_expiry` vence las `PENDING` pasadas y guarda cuántas |
+| [TestExpiry_ClosesPastDaysAsNoShow](../tests/reservation_test.go) | `reservation_expiry` cierra las reservas de días pasados y guarda cuántas |
 | [TestBlockDelete_ConflictsTheReservation](../tests/schedule_test.go) | Borrar el bloque que cubría una reserva la deja en `CONFLICTED` |
 | [TestBlockCreate_ReleasesTheConflict](../tests/schedule_test.go) | Crear un bloque que la cubre la devuelve a su estado anterior |
 | [TestExceptionCreate_ConflictsAndDeleteReleases](../tests/schedule_test.go) | Una excepción `HOLIDAY` la pone en conflicto; borrarla la libera |
@@ -39,11 +46,14 @@ funciones internas. El doble de la cola de llamadas externas es [queue_double_te
 | [TestBookableSlot_StaffWithoutServiceJoinsAllServices](../tests/service_test.go) | Con solo el profesional se unen las horas de todos sus servicios sin repetir un inicio y la reservada sale tomada; sin servicio ni profesional se rechaza |
 | [TestBlockCreate_RejectsOverlap](../tests/service_test.go) | Un bloque que se solapa con otro del día se rechaza |
 | [TestBookableServices_PriceOverrideWins](../tests/service_test.go) | El precio de la configuración gana al de lista |
-| [TestCharge_PendingReservationIsPayable](../tests/service_test.go) | Una reserva `PENDING` con precio es cobrable |
-| [TestConfirmPaidReservation_IsIdempotent](../tests/service_test.go) | Confirmar dos veces el mismo pago es seguro; otro pago se rechaza |
-| [TestImportReservation_TwiceLeavesOneRow](../tests/service_test.go) | Importar dos veces deja una fila; un `PENDING` se rechaza |
+| [TestCharge_PendingReservationIsPayable](../tests/service_test.go) | Una reserva `BOOKED` con precio es cobrable |
+| [TestMarkReservationPaid_IsIdempotent](../tests/service_test.go) | Confirmar dos veces el mismo pago es seguro; otro pago se rechaza |
+| [TestImportReservation_TwiceLeavesOneRow](../tests/service_test.go) | Importar dos veces deja una fila; un `IN_CARE` se rechaza |
 | [TestTenantIsolation_OtherTenantRejected](../tests/service_test.go) | Otro tenant no puede leer la reserva |
 | [TestFSM](../tests/fsm_test.go) | La máquina de estados y sus transiciones |
+| [TestCare_StartAndLeave](../tests/care_test.go) | Abrir la ficha deja la cita en atención; salir sin escribir la devuelve a su estado y salir habiendo escrito la deja atendida |
+| [TestCare_AnotherProfessionalCannotStart](../tests/care_test.go) | Otro profesional no puede empezar la atención |
+| [TestTasks_CloseElapsed](../tests/tasks_test.go) | La tarea periódica cierra lo que ya pasó |
 | [TestErrorStrings](../tests/errors_test.go) | Los textos de error no cambian sin aviso |
 | [TestSlotsAcrossDST](../tests/timezone_test.go) | Las horas se mantienen a través del cambio de horario de verano |
 | [TestNightBookingInItsDay](../tests/timezone_test.go) | Una reserva de noche cae en su día local |
@@ -62,6 +72,10 @@ funciones internas. El doble de la cola de llamadas externas es [queue_double_te
 | [TestDeskView_ClearPatientCallsReset](../ui/desk_wasm_test.go) | «Limpiar paciente» en recepción vacía el paso del paciente (`PatientStep.Reset`) una sola vez. |
 | [TestDeskView_SaveSlotTakenShowsTranslatedWarning](../ui/desk_wasm_test.go) | Guardar un horario que otro ya tomó muestra el aviso traducido, no el error crudo. |
 | [TestDayIndex_SameDateAsTheZoneAcrossDaylightChange](../ui/dayindex_wasm_test.go) | El índice de días da la misma fecha que la zona horaria para cada instante de 4 meses, incluido el cambio de hora. |
-| [TestReservation_CreateHonorsDeskStatus](../tests/reservation_test.go) | recepción puede crear la reserva ya confirmada (`CONFIRMED`), rechaza transiciones inválidas desde `PENDING` y la reserva en línea siempre entra `PENDING`. |
+| [TestReservation_CreateHonorsDeskStatus](../tests/reservation_test.go) | recepción puede crear la reserva ya en espera (`WAITING`), rechaza otros estados y la reserva en línea entra `BOOKED`. |
 | [TestOnlineBookingTemplate_DrawsBookingLinkWhenConfigured](../tests/section_template_test.go) | OnlineBookingTemplate dibuja el enlace público de reservas y el texto Markdown en el sitio público cuando hay dirección configurada. |
+| [TestDeskBlock_TakesTheHourAndReleasesIt](../tests/desk_block_test.go) | Una hora bloqueada por recepción no se ofrece ni se reserva; cada una se libera por separado |
+| [TestDeskBlock_RejectsAnHourBookedMeanwhile](../tests/desk_block_test.go) | Bloquear una hora que otro reservó mientras tanto se rechaza entero y la reserva no cambia |
+| [TestDeskBlock_ReadsOnlyTheDayAsked](../tests/desk_block_test.go) | Las horas bloqueadas se leen por profesional y día |
+| [TestDeskView_BlocksAndReleasesHours](../ui/desk_wasm_test.go) | Desde el ⋮ se bloquea una hora o varias marcadas, y la bloqueada se ve en la lista y se libera |
 | [TestDeskView_CalendarStaysOnTheMonthWhenHoursArrive](../ui/desk_wasm_test.go) | Al llegar horas nuevas, el calendario de recepción sigue en el mes que se estaba mirando y no vuelve al de hoy. |
