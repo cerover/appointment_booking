@@ -13,6 +13,8 @@ const (
 	textVoucherTitle       lang.Text = "Appointment voucher"
 	textVoucherContact     lang.Text = "Contact"
 	textVoucherService     lang.Text = "Service"
+	textVoucherTime        lang.Text = "Time"
+	textVoucherNoTime      lang.Text = "The time is not chosen yet"
 	textVoucherStatus      lang.Text = "Status"
 	textVoucherPreparation lang.Text = "Preparation instructions"
 	textVoucherDefaultPrep lang.Text = "Arrive 10 minutes early with your identity card."
@@ -73,9 +75,13 @@ func (d VoucherData) Document() *document.Doc {
 	if d.PatientDoc != "" {
 		patient += " (" + input.FormatRUT(d.PatientDoc) + ")"
 	}
-	when := joinDot(d.DateLabel, d.TimeLabel)
-	if when != "" && d.DurationMin > 0 {
-		when += " (" + fmt.Convert(d.DurationMin).String() + " min)"
+	// La hora va en su propia línea: junto a la fecha pasaba desapercibida, y sin hora elegida nada lo decía.
+	clock := label(textVoucherNoTime)
+	if d.TimeLabel != "" {
+		clock = d.TimeLabel
+		if d.DurationMin > 0 {
+			clock += " (" + fmt.Convert(d.DurationMin).String() + " min)"
+		}
 	}
 	prof := val(input.FormatName(d.StaffName))
 	if d.Specialty != "" {
@@ -88,7 +94,8 @@ func (d VoucherData) Document() *document.Doc {
 		rows = append(rows, document.TableRow{Cells: []document.TableCell{{Text: label(textVoucherContact), Bold: true}, {Text: contact}}})
 	}
 	rows = append(rows,
-		document.TableRow{Cells: []document.TableCell{{Text: label(textDateAndTime), Bold: true}, {Text: val(when)}}},
+		document.TableRow{Cells: []document.TableCell{{Text: label(textResDate), Bold: true}, {Text: val(d.DateLabel)}}},
+		document.TableRow{Cells: []document.TableCell{{Text: label(textVoucherTime), Bold: true}, {Text: clock}}},
 		document.TableRow{Cells: []document.TableCell{{Text: label(textVoucherService), Bold: true}, {Text: val(joinDot(d.ServiceName, d.PriceLabel))}}},
 		document.TableRow{Cells: []document.TableCell{{Text: label(textProfessional), Bold: true}, {Text: prof}}},
 		document.TableRow{Cells: []document.TableCell{{Text: label(textVoucherStatus), Bold: true}, {Text: val(d.StatusLabel)}}},

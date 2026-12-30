@@ -9,6 +9,7 @@ import (
 	"github.com/cerover/appointment_booking/ui/buildassets"
 	"webtyp.com/crud"
 	"webtyp.com/document"
+	"webtyp.com/lang"
 	"webtyp.com/model"
 	"webtyp.com/router"
 	"webtyp.com/time"
@@ -128,5 +129,37 @@ func TestDeskView_ActivateRendersVoucher(t *testing.T) {
 	out := dv.Render().String()
 	if !strings.Contains(out, "<iframe") {
 		t.Fatalf("DeskView.Activate must render voucher into mediaviewer (expected <iframe>), got:\n%s", out)
+	}
+}
+
+// La hora de la cita tiene su propia línea en el comprobante; sin hora elegida lo dice, en vez de mostrar solo la fecha.
+func TestVoucher_TimeHasItsOwnLine(t *testing.T) {
+	rows := func(d ui.VoucherData) [][2]string {
+		var out [][2]string
+		for _, b := range d.Document().Blocks {
+			for _, r := range b.Rows {
+				out = append(out, [2]string{r.Cells[0].Text, r.Cells[1].Text})
+			}
+		}
+		return out
+	}
+	after := func(all [][2]string, label string) [2]string {
+		for i, r := range all {
+			if r[0] == label && i+1 < len(all) {
+				return all[i+1]
+			}
+		}
+		t.Fatalf("no row %q in %v", label, all)
+		return [2]string{}
+	}
+	date, clock := lang.Translate("Date").String(), lang.Translate("Time").String()
+
+	got := after(rows(ui.VoucherData{DateLabel: "Mar 8 de dic del 2026", TimeLabel: "09:30", DurationMin: 15}), date)
+	if want := [2]string{clock, "09:30 (15 min)"}; got != want {
+		t.Fatalf("below the date = %q, want %q", got, want)
+	}
+	got = after(rows(ui.VoucherData{DateLabel: "Mar 8 de dic del 2026", DurationMin: 15}), date)
+	if want := [2]string{clock, lang.Translate("The time is not chosen yet").String()}; got != want {
+		t.Fatalf("without a time = %q, want %q", got, want)
 	}
 }
