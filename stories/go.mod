@@ -5,10 +5,10 @@ go 1.27.4
 replace github.com/cerover/appointment_booking => ..
 
 require (
-	github.com/cerover/appointment_booking v0.5.0
-	webtyp.com/apptest v0.0.38
-	webtyp.com/components v0.9.2
-	webtyp.com/components/drive v0.9.1
+	github.com/cerover/appointment_booking v0.5.1
+	webtyp.com/apptest v0.0.44
+	webtyp.com/components v0.9.5
+	webtyp.com/components/drive v0.9.5
 	webtyp.com/lang v0.1.30
 	webtyp.com/widget v0.6.62
 )
@@ -39,8 +39,8 @@ require (
 	webtyp.com/dbus v0.1.1 // indirect
 	webtyp.com/ddl v0.0.70 // indirect
 	webtyp.com/definitioncheck v0.0.22 // indirect
-	webtyp.com/deploy v0.2.127 // indirect
-	webtyp.com/devbrowser v0.6.58 // indirect
+	webtyp.com/deploy v0.2.128 // indirect
+	webtyp.com/devbrowser v0.6.61 // indirect
 	webtyp.com/device v0.1.7 // indirect
 	webtyp.com/document v0.0.8 // indirect
 	webtyp.com/dom v0.13.49 // indirect
@@ -67,7 +67,7 @@ require (
 	webtyp.com/keyring v0.2.17 // indirect
 	webtyp.com/layout v0.4.2 // indirect
 	webtyp.com/markdowntext v0.1.0 // indirect
-	webtyp.com/mcp v0.3.60 // indirect
+	webtyp.com/mcp v0.3.62 // indirect
 	webtyp.com/media v0.0.63 // indirect
 	webtyp.com/minify/v2 v2.25.1 // indirect
 	webtyp.com/model v0.3.1 // indirect
@@ -75,7 +75,7 @@ require (
 	webtyp.com/msgtype v0.1.2 // indirect
 	webtyp.com/orm v0.12.88 // indirect
 	webtyp.com/outbox v0.1.87 // indirect
-	webtyp.com/postgres v0.4.62 // indirect
+	webtyp.com/postgres v0.4.63 // indirect
 	webtyp.com/preferences v0.0.45 // indirect
 	webtyp.com/print v0.0.7 // indirect
 	webtyp.com/publicsite v0.1.2 // indirect
@@ -85,7 +85,7 @@ require (
 	webtyp.com/schedule v0.0.5 // indirect
 	webtyp.com/screenshot v0.0.2 // indirect
 	webtyp.com/securityevent v0.0.16 // indirect
-	webtyp.com/sitec v0.2.167 // indirect
+	webtyp.com/sitec v0.2.171 // indirect
 	webtyp.com/storage v0.2.18 // indirect
 	webtyp.com/svg v0.3.56 // indirect
 	webtyp.com/time v0.7.0 // indirect

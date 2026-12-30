@@ -149,7 +149,7 @@ func deskAsideCSS() *css.Stylesheet {
 		Part(ui.PartAsideTagWarn, widgetstyle.As(widgetstyle.Warning), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.PadInline(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs), widgetstyle.FontWeight(widgetstyle.WeightBold)).
 		Part(ui.PartAsideTagDanger, widgetstyle.As(widgetstyle.Danger), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.PadInline(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs), widgetstyle.FontWeight(widgetstyle.WeightBold)).
 		Part(ui.PartAsideTagDone, widgetstyle.As(widgetstyle.Field), widgetstyle.Round(widgetstyle.RadiusFull), widgetstyle.PadInline(widgetstyle.Space2), widgetstyle.FontSize(widgetstyle.TextXs)).
-		Part(ui.PartAsideChange, widgetstyle.Stack(widgetstyle.Space1), widgetstyle.Pad(widgetstyle.Space2)).
+		Part(ui.PartAsideChange, widgetstyle.Stack(widgetstyle.SpaceNone), widgetstyle.PadEdge(widgetstyle.EdgeTop, widgetstyle.Space1)).
 		Part(ui.PartAsideHistBar, widgetstyle.Row(widgetstyle.Space2)).
 		Part(ui.PartAsideHistList, widgetstyle.Stack(widgetstyle.Space2), widgetstyle.Scroll()).
 		Part(ui.PartAsideHistRow, widgetstyle.Stack(widgetstyle.Space1), widgetstyle.As(widgetstyle.Panel), widgetstyle.Interactive(widgetstyle.Panel), widgetstyle.Pad(widgetstyle.Space3), widgetstyle.Round(widgetstyle.RadiusMd)).

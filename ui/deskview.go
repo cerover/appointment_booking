@@ -5,9 +5,9 @@ import (
 	"webtyp.com/components/anchorpopover"
 	"webtyp.com/components/calendarslider"
 	"webtyp.com/components/crudfooter"
+	"webtyp.com/components/droppanel"
 	"webtyp.com/components/listselect"
 	"webtyp.com/components/mediaviewer"
-	"webtyp.com/components/modaldialog"
 	"webtyp.com/components/rowmenu"
 	"webtyp.com/components/selectsearch"
 	"webtyp.com/components/tapinfotip"
@@ -166,6 +166,7 @@ const (
 	textDeskNotConfirmed    lang.Text = "Not confirmed"
 	textDeskNotArrived      lang.Text = "Not arrived"
 	textDeskChanges         lang.Text = "Changes of this reservation"
+	textDeskNoChanges       lang.Text = "No changes yet"
 	textDeskAutomatic       lang.Text = "Automatic"
 	textByPhone             lang.Text = "by phone"
 	textByWhatsApp          lang.Text = "by WhatsApp"
@@ -247,8 +248,6 @@ type DeskView struct {
 	tick        *SignalString // cambia cada minuto: redibuja «En espera · 12 min»
 	ticking     bool
 
-	changes      *SignalNodes // las líneas de «Cambios de esta cita»
-	changesPanel *modaldialog.ModalDialog
 	busy         *SignalBool
 	showOpenForm *SignalBool
 	histCount    *SignalString
@@ -523,9 +522,6 @@ func (a *DeskAside) Render() *Element {
 	v.specChips = NewNodes()
 	v.calSlot = NewNodes()
 	v.slotsList = NewNodes()
-	v.changes = NewNodes()
-	v.changesPanel = &modaldialog.ModalDialog{Title: textDeskChanges, Content: Div().BindChildren(v.changes)}
-	v.changesPanel.Init(nil)
 
 	filters := Div().Set(clsAsideFilters.AsAttr()).Child(
 		Div().Set(clsAsideFilterTop.AsAttr()).Child(
@@ -568,7 +564,6 @@ func (a *DeskAside) Render() *Element {
 					Div().BindChildren(v.calSlot),
 				),
 			),
-			v.changesPanel.Render(),
 		)
 }
 
@@ -1291,17 +1286,13 @@ func (v *DeskView) statusTag(r ab.DeskReservation) *Element {
 	} else {
 		trigger.Text(word + " ▾")
 	}
-	trigger.Attr("aria-haspopup", "dialog").OnClick(func(Event) { v.openChanges(r.Id) })
-	// Tocar el estado no abre la reserva.
-	return Div().OnClick(func(e Event) { e.StopPropagation() }).Child(trigger)
-}
-
-// openChanges abre el panel con los cambios de una cita. Es uno solo, fuera de la lista: la etiqueta vive en el borde de
-// la fila, donde un panel colgado de ella queda angosto y tapado por la fila de abajo.
-func (v *DeskView) openChanges(id string) {
-	v.changes.Set(nil)
-	v.loadChanges(id, v.changes)
-	v.changesPanel.Open()
+	// El panel cuelga de la etiqueta y flota sobre la lista: la fila que se tocó sigue a la vista. Tocar el estado no
+	// abre la reserva.
+	changes := NewNodes()
+	return Div().Child(&droppanel.DropPanel{
+		Title: textDeskChanges, Trigger: trigger, Content: Div().BindChildren(changes),
+		OnPress: func() { v.loadChanges(r.Id, changes) },
+	})
 }
 
 func (v *DeskView) loadChanges(id string, into *SignalNodes) {
@@ -1314,6 +1305,9 @@ func (v *DeskView) loadChanges(id string, into *SignalNodes) {
 		nodes := make([]*Element, 0, len(list))
 		for _, c := range list {
 			nodes = append(nodes, v.changeRow(*c))
+		}
+		if len(nodes) == 0 { // recién dada, o importada de pa100t: nadie la ha tocado
+			nodes = append(nodes, Div().Set(clsAsideEmpty.AsAttr()).Text(lang.Translate(textDeskNoChanges).String()))
 		}
 		into.Set(nodes)
 	})
@@ -1334,10 +1328,13 @@ func (v *DeskView) changeRow(c ab.ReservationHistory) *Element {
 	if c.Automatic {
 		who = lang.Translate(textDeskAutomatic).String()
 	}
+	when := v.zone.DayText(at) + " " + formatClock(v.zone.Clock(at), v.steps.Use12HourClock)
+	if who != "" {
+		when += " · " + who
+	}
 	return Div().Set(clsAsideChange.AsAttr()).Key(c.Id).Child(
-		Span().Set(clsAsideSlotMeta.AsAttr()).Text(v.zone.DayText(at)+" "+formatClock(v.zone.Clock(at), v.steps.Use12HourClock)),
-		Strong().Text(what),
-		Span().Set(clsAsideSlotMeta.AsAttr()).Text(who),
+		Span().Set(clsAsideSlotName.AsAttr()).Text(what),
+		Span().Set(clsAsideSlotMeta.AsAttr()).Text(when),
 	)
 }
 

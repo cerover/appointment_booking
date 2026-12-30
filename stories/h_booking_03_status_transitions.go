@@ -7,10 +7,12 @@ import (
 
 	bookingui "github.com/cerover/appointment_booking/ui"
 	"webtyp.com/apptest"
+	"webtyp.com/components/droppanel"
 	"webtyp.com/lang"
 )
 
 var (
+	clsAsideTag   = bookingui.NameDeskAside.Class(bookingui.PartAsideTag)
 	clsResRow     = bookingui.NameReservationsView.Class(bookingui.PartResRow)
 	clsResStatus  = bookingui.NameReservationsView.Class(bookingui.PartResStatus)
 	clsResAction  = bookingui.NameReservationsView.Class(bookingui.PartResAction)
@@ -50,6 +52,15 @@ var StatusTransitionsUpdateTheList = apptest.Story[Given]{
 		// Dos reservas hoy, todavía sin llegar.
 		BookSlot(admin, "Medicina general", "Consulta médica", "Dra. Ana Rojas", today, "09:00", "11222333-9", "Camila Soto", g.PickExistingPatientInStep, false)
 		BookSlot(admin, "Medicina general", "Consulta médica", "Dra. Ana Rojas", today, "09:30", "22222222-2", "Pedro Lagos", g.PickExistingPatientInStep, false)
+
+		// Tocar el estado despliega junto a él los cambios de la cita: quién la dio y cuándo, o que nadie la ha tocado.
+		row := Reservation(admin, "Camila Soto")
+		panel := row.Child(droppanel.NameDropPanel.Class(droppanel.PartPanel))
+		row.Child(clsAsideTag).Click()
+		panel.ExpectVisible()
+		row.Child(droppanel.NameDropPanel.Class(droppanel.PartBody)).ExpectSomeText()
+		admin.Keyboard().Press("Escape")
+		panel.ExpectGone()
 
 		// En «Reservas»: ambas aparecen reservadas; una no asiste y después llega; la otra se cancela.
 		admin.OpenScreen(bookingui.ReservationsID)
